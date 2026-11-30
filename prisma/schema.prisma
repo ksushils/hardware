@@ -23,6 +23,9 @@ model User {
   acceptsMarketing Boolean         @default(false)
   locale           String          @default("en")
   disabled         Boolean         @default(false)
+  totpSecret       String? // encrypted TOTP secret (two-factor login)
+  totpEnabled      Boolean         @default(false)
+  totpRecovery     String? // JSON array of hashed one-time recovery codes
   createdAt        DateTime        @default(now())
   addresses        Address[]
   orders           Order[]
@@ -547,6 +550,21 @@ model Seller {
   userId             String              @unique
   user               User                @relation(fields: [userId], references: [id])
   shopName           String
+  // VAT profile
+  vatRegistered      Boolean             @default(false)
+  resident           Boolean             @default(true) // false = based outside the UAE (commission may be zero-rated)
+  trnVerifiedAt      DateTime? // staff checked the TRN
+  // payout controls
+  payoutHold         Boolean             @default(false)
+  payoutHoldReason   String?
+  reservePercent     Float? // per-seller rolling reserve override (% of available balance kept back)
+  bankVerifiedAt     DateTime?
+  pendingBankName    String? // bank-detail change waiting for confirmation / cooldown
+  pendingAccountName String?
+  pendingIban        String?
+  pendingBankAt      DateTime?
+  pendingBankToken   String? // hashed confirmation token emailed to the seller
+  licenceReminderAt  DateTime? // last licence-expiry reminder sent
   slug               String              @unique
   status             String              @default("PENDING") // PENDING | APPROVED | REJECTED | SUSPENDED
   rejectionReason    String?
@@ -641,16 +659,39 @@ model SellerTransaction {
 }
 
 model Payout {
-  id          String    @id @default(cuid())
-  sellerId    String
-  seller      Seller    @relation(fields: [sellerId], references: [id])
-  amount      Float
-  status      String    @default("REQUESTED") // REQUESTED | APPROVED | PAID | REJECTED
-  method      String    @default("BANK_TRANSFER")
-  reference   String?
-  adminNote   String?
-  requestedAt DateTime  @default(now())
-  paidAt      DateTime?
+  id                  String       @id @default(cuid())
+  sellerId            String
+  seller              Seller       @relation(fields: [sellerId], references: [id])
+  amount              Float
+  status              String       @default("REQUESTED") // REQUESTED | APPROVED | PAID | REJECTED
+  method              String       @default("BANK_TRANSFER")
+  reference           String?
+  adminNote           String?
+  requestedAt         DateTime     @default(now())
+  paidAt              DateTime?
+  batchId             String?
+  batch               PayoutBatch? @relation(fields: [batchId], references: [id])
+  ibanSnapshot        String? // bank details at the time of payout
+  accountNameSnapshot String?
+  bankNameSnapshot    String?
+}
+
+// A scheduled or manual payout run grouping many seller payouts (exported as one bank file).
+model PayoutBatch {
+  id         String    @id @default(cuid())
+  number     String    @unique // PB-YYMMDD-NN
+  status     String    @default("DRAFT") // DRAFT | APPROVED | EXPORTED | PAID | CANCELLED
+  periodEnd  DateTime
+  total      Float     @default(0)
+  count      Int       @default(0)
+  createdBy  String? // user id, or "schedule"
+  approvedBy String?
+  approvedAt DateTime?
+  exportedAt DateTime?
+  paidAt     DateTime?
+  note       String?
+  createdAt  DateTime  @default(now())
+  payouts    Payout[]
 }
 
 model SellerReview {
@@ -786,4 +827,46 @@ model LedgerLine {
   memo          String?
 
   @@index([account, sellerId])
+}
+
+// ───────────────────────── Tax documents (immutable once issued) ─────────────────────────
+// Sales invoices (per supplier: the platform, or a seller when the platform acts as disclosed agent),
+// credit notes for refunds, and commission invoices from the platform to sellers. Amounts in minor units (fils).
+model TaxDocument {
+  id             String    @id @default(cuid())
+  number         String    @unique // e.g. INV-000123, GPUSOUQ-INV-000045, CN-000012, COM-000033
+  kind           String // SALES_INVOICE | CREDIT_NOTE | COMMISSION_INVOICE | COMMISSION_CREDIT
+  vatModel       String // DISCLOSED_AGENT | PRINCIPAL (setting in force when issued)
+  isTaxInvoice   Boolean   @default(true) // false when the supplier is not VAT-registered (commercial invoice, no VAT)
+  supplierType   String // PLATFORM | SELLER
+  supplierId     String? // Seller.id when supplierType = SELLER
+  supplier       String // JSON snapshot: name, address, TRN, emirate
+  recipient      String // JSON snapshot: customer or seller name, address, TRN if registered
+  orderId        String?
+  sellerOrderId  String?
+  refundId       String?
+  periodStart    DateTime? // commission invoices
+  periodEnd      DateTime?
+  originalId     String? // credit notes: the document being credited
+  currency       String    @default("AED")
+  net            Int // excl. VAT
+  vat            Int
+  total          Int
+  lines          String // JSON array: description, qty, unitNet, net, vatRate, vat, total, sku?
+  emirate        String? // place of supply for the VAT return (customer emirate)
+  zeroRated      Boolean   @default(false)
+  issuedAt       DateTime  @default(now())
+  issuedBy       String? // agent issuing on the supplier's behalf (platform name) for SELLER documents
+  einvoiceStatus String    @default("NOT_SENT") // NOT_SENT | EXPORTED | SENT (via an accredited service provider) — B2B only
+  createdAt      DateTime  @default(now())
+
+  @@index([orderId])
+  @@index([supplierType, supplierId])
+  @@index([kind, issuedAt])
+}
+
+// Gap-free sequential numbering per document series (series = e.g. "INV", "CN", "COM", "S:<sellerId>:INV").
+model DocumentSequence {
+  series String @id
+  next   Int    @default(1)
 }

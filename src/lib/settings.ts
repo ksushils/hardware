@@ -56,7 +56,32 @@ export const DEFAULT_SETTINGS = {
     posterUrl: "",
     overlayOpacity: 60,
   },
-  tax: { rate: 5, included: true, label: "VAT" },
+  tax: {
+    rate: 5,
+    included: true,
+    label: "VAT",
+    // Who is the supplier for VAT on items sold by marketplace sellers? Confirm with your tax adviser.
+    //  DISCLOSED_AGENT: each seller is the supplier; the platform issues invoices on their behalf with the seller's name/TRN and charges VAT only on its commission.
+    //  PRINCIPAL: the platform buys and resells; one platform invoice with the platform's TRN for every line.
+    model: "DISCLOSED_AGENT" as "DISCLOSED_AGENT" | "PRINCIPAL",
+    invoicePrefix: "INV",
+    creditNotePrefix: "CN",
+    commissionPrefix: "COM",
+    commissionInvoicing: "MONTHLY" as "MONTHLY" | "PER_ORDER",
+  },
+  payouts: {
+    schedule: "WEEKLY" as "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "MANUAL",
+    weekday: 1, // 0 = Sunday … 6 = Saturday (weekly / bi-weekly)
+    monthDay: 1, // monthly
+    autoCreateBatch: true, // the scheduled job creates a DRAFT batch for staff to approve
+    reservePercent: 0, // default rolling reserve kept back from each payout
+    bankChangeCooldownHours: 72, // payouts pause after bank details change, until confirmed and the cooldown passes
+    provider: "MANUAL_BANK_TRANSFER" as "MANUAL_BANK_TRANSFER" | "STRIPE_CONNECT" | "TAP", // provider integrations plug in later
+  },
+  security: {
+    requireStaff2fa: false, // force two-factor login for all admin/staff accounts
+    requireSeller2fa: false, // force two-factor login for seller owners
+  },
   checkout: {
     guestCheckout: true,
     cardEnabled: true,
@@ -102,7 +127,9 @@ export const DEFAULT_SETTINGS = {
     autoApproveSellers: false,
     autoApproveProducts: false,
     minPayout: 100,
-    holdDays: 14, // earnings become withdrawable this many days after delivery (covers the return window)
+    holdDays: 14,
+    licenceReminderDays: 30, // email sellers (and staff) this many days before their trade licence expires
+    suspendOnLicenceExpiry: false, // automatically pause a seller's sales when the licence has expired // earnings become withdrawable this many days after delivery (covers the return window)
     sellerTerms: "Sellers must hold a valid UAE trade licence, ship within 2 business days and honour the marketplace's return policy.",
     sellerTermsAr: "يجب أن يمتلك البائع رخصة تجارية سارية في الإمارات، وأن يشحن خلال يومي عمل، وأن يلتزم بسياسة الإرجاع الخاصة بالسوق.",
   },
