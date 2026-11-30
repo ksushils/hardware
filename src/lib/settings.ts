@@ -5,30 +5,52 @@ import { db } from "./db";
 export type MenuItem = { label: string; labelAr: string; url: string };
 
 export const DEFAULT_SETTINGS = {
-  storeName: "TechRevive",
-  storeNameAr: "تك ريفايف",
-  legalName: "TechRevive Trading LLC",
+  // ── Brand. Every marketplace built from this codebase sets these (Admin → Settings, or its starter pack). ──
+  storeName: "Marketplace",
+  storeNameAr: "السوق",
+  legalName: "Marketplace Trading LLC",
   trn: "", // UAE VAT Tax Registration Number, printed on tax invoices
-  email: "support@techrevive.ae",
+  email: "support@example.com",
   phone: "+971 4 000 0000",
   address: "Dubai, United Arab Emirates",
   addressAr: "دبي، الإمارات العربية المتحدة",
   hours: "Sun–Fri, 9:00–18:00",
   hoursAr: "الأحد–الجمعة، 9:00–18:00",
   currency: "AED",
-  logoUrl: "",
+  logoUrl: "", // empty = text logo built from storeName
+  brand: {
+    primary: "#15803d", // buttons, links, highlights (shades are generated)
+    ink: "#0b1220", // dark backgrounds: top bar, footer, hero
+    accent: "#ef4444", // sale badges
+  },
+  // ── Feature modules. Switch vertical-specific features on per marketplace. ──
+  modules: {
+    conditionGrading: false, // new/renewed condition grades, evidence labels, "x% vs new", grading guide
+    pcBuilder: false, // /build compatibility builder (electronics/PC parts only)
+    tradeIn: false, // /trade-in estimator and Admin → Orders → Trade-ins
+    carePlus: false, // paid extended-warranty add-on at product and cart
+    compare: true, // product comparison
+    blog: true,
+    giftCards: true, // gift cards at checkout
+    questions: true, // product Q&A
+  },
+  home: {
+    categorySections: [] as string[], // category slugs shown as product rows on the homepage
+  },
+  // Text overrides: dictionary path → wording, e.g. { "home.whatIs": { en: "…", ar: "…" } }. Edited in Admin → Settings → Wording.
+  copy: {} as Record<string, { en?: string; ar?: string }>,
   announcement: {
-    enabled: true,
-    text: "LIMITED OFFER: 10% off your first order with code WELCOME10",
-    textAr: "عرض محدود: خصم 10% على طلبك الأول باستخدام الكود WELCOME10",
+    enabled: false,
+    text: "",
+    textAr: "",
   },
   hero: {
-    title: "Premium PC hardware.",
-    titleAr: "قطع كمبيوتر احترافية.",
-    highlight: "Up to 60% off new.",
-    highlightAr: "وفّر حتى 60% مقارنة بالجديد.",
-    subtitle: "GPUs, CPUs, SSDs, monitors and gaming PCs. Every offer shows its condition, what was tested, and its warranty and return terms.",
-    subtitleAr: "كروت شاشة، معالجات، أقراص SSD، شاشات وأجهزة ألعاب — كل عرض يوضح حالته وما تم اختباره وشروط الضمان والإرجاع.",
+    title: "Everything you need,",
+    titleAr: "كل ما تحتاجه،",
+    highlight: "from trusted sellers.",
+    highlightAr: "من بائعين موثوقين.",
+    subtitle: "Compare offers from approved sellers, with delivery, warranty and return terms shown upfront.",
+    subtitleAr: "قارن العروض من بائعين معتمدين، مع عرض شروط التوصيل والضمان والإرجاع بوضوح.",
     videoUrl: "/video/hero.mp4",
     posterUrl: "/video/hero-poster.jpg",
     overlayOpacity: 60,
@@ -51,13 +73,12 @@ export const DEFAULT_SETTINGS = {
   footerMenu: [
     { label: "About Us", labelAr: "من نحن", url: "/pages/about" },
     { label: "Blog", labelAr: "المدونة", url: "/blog" },
-    { label: "Sell / Trade-in", labelAr: "بِع أو استبدل", url: "/pages/sell" },
     { label: "Terms & Conditions", labelAr: "الشروط والأحكام", url: "/pages/terms" },
     { label: "Privacy Policy", labelAr: "سياسة الخصوصية", url: "/pages/privacy" },
   ] as MenuItem[],
   seo: {
-    title: "TechRevive UAE: Certified Renewed & New PC Hardware",
-    description: "Buy tested graphics cards, CPUs, SSDs, monitors, laptops and gaming PCs in Dubai and across the UAE. 12-month warranty, free delivery and 14-day returns.",
+    title: "Marketplace UAE",
+    description: "Shop from approved sellers across the UAE, with clear delivery, warranty and return terms.",
   },
   notifications: {
     orderConfirmation: true,
@@ -67,13 +88,13 @@ export const DEFAULT_SETTINGS = {
     abandonedCart: true,
     backInStock: true,
     staffOrderAlert: true,
-    staffEmail: "orders@techrevive.ae",
+    staffEmail: "",
   },
   languages: { arabicEnabled: true, defaultLocale: "en" as "en" | "ar" },
   // Seller-shipped parcels: ETA = offer handling days + this courier window (business days)
   delivery: { carrierMinDays: 1, carrierMaxDays: 3 },
   // "Order within Xh for next-day delivery" countdown on Express products. Turn off (or change the cutoff) if your courier arrangement differs.
-  express: { showCountdown: true, cutoffHour: 15, noDeliveryWeekdays: [6] as number[] /* 0 = Sunday … 6 = Saturday */ },
+  express: { showCountdown: false, cutoffHour: 15, noDeliveryWeekdays: [6] as number[] /* 0 = Sunday … 6 = Saturday */ },
   marketplace: {
     enabled: true,
     defaultCommissionPercent: 10, // used when no CommissionRule / seller override matches
@@ -81,8 +102,8 @@ export const DEFAULT_SETTINGS = {
     autoApproveProducts: false,
     minPayout: 100,
     holdDays: 14, // earnings become withdrawable this many days after delivery (covers the return window)
-    sellerTerms: "Sellers must hold a valid UAE trade licence, ship within 2 business days, honour TechRevive's 14-day return policy and a minimum 3-month warranty on renewed items.",
-    sellerTermsAr: "يجب أن يمتلك البائع رخصة تجارية سارية في الإمارات، وأن يشحن خلال يومي عمل، وأن يلتزم بسياسة الإرجاع خلال 14 يومًا وضمان لا يقل عن 3 أشهر على المنتجات المُجددة.",
+    sellerTerms: "Sellers must hold a valid UAE trade licence, ship within 2 business days and honour the marketplace's return policy.",
+    sellerTermsAr: "يجب أن يمتلك البائع رخصة تجارية سارية في الإمارات، وأن يشحن خلال يومي عمل، وأن يلتزم بسياسة الإرجاع الخاصة بالسوق.",
   },
 };
 export type StoreSettings = typeof DEFAULT_SETTINGS;

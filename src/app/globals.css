@@ -1,3 +1,6 @@
+/* Default brand colours (overridden per site from Admin → Settings → Theme via src/lib/theme.ts) */
+:root { --brand-50: 237 247 241; --brand-100: 214 236 222; --brand-500: 56 147 90; --brand-600: 21 128 61; --brand-700: 17 102 49; --ink-900: 11 18 32; --ink-800: 23 30 43; --ink-700: 45 51 63; --accent: 239 68 68; }
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
