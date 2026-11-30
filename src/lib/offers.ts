@@ -41,9 +41,11 @@ export const CONDITION_TYPE_LABEL: Record<string, [string, string]> = {
   NEW: ["Brand new", "جديد"], OPEN_BOX: ["Open box", "علبة مفتوحة"], REFURBISHED: ["Refurbished", "مُجدد"], USED: ["Used", "مستعمل"], PARTS: ["Parts only", "قطع غيار فقط"],
 };
 export const WARRANTY_PROVIDER_LABEL: Record<string, [string, string]> = {
-  SELLER: ["Seller warranty", "ضمان البائع"], MANUFACTURER: ["Manufacturer warranty", "ضمان الشركة المصنعة"], KARAT: ["TechRevive warranty", "ضمان تك ريفايف"], NONE: ["No warranty", "بدون ضمان"],
+  SELLER: ["Seller warranty", "ضمان البائع"], MANUFACTURER: ["Manufacturer warranty", "ضمان الشركة المصنعة"], KARAT: ["{store} warranty", "ضمان {store}"], NONE: ["No warranty", "بدون ضمان"],
 };
-export const L = (pair: [string, string] | undefined, locale: string) => (pair ? (locale === "ar" ? pair[1] : pair[0]) : "");
+/** Picks the label for the locale and puts the store name in place of {store}. */
+export const L = (pair: [string, string] | undefined, locale: string, store = "") =>
+  (pair ? (locale === "ar" ? pair[1] : pair[0]) : "").replace(/\{store\}/g, store);
 export const schemaItemCondition = (t: string | null | undefined) =>
   t === "NEW" ? "https://schema.org/NewCondition" : t === "USED" || t === "PARTS" || t === "OPEN_BOX" ? (t === "OPEN_BOX" ? "https://schema.org/RefurbishedCondition" : "https://schema.org/UsedCondition") : "https://schema.org/RefurbishedCondition";
 
@@ -78,9 +80,9 @@ export function evidenceLevel(v: Pick<OfferLike, "verification" | "sellerId" | "
   return v.sellerId || v.seller ? "declared" : "store";
 }
 export const EVIDENCE_LABEL: Record<EvidenceLevel, [string, string]> = {
-  verified: ["Verified by TechRevive", "تم التحقق بواسطة تك ريفايف"],
+  verified: ["Verified by {store}", "تم التحقق بواسطة {store}"],
   declared: ["Seller-declared", "إقرار البائع"],
-  store: ["Declared by TechRevive (not independently verified)", "إقرار تك ريفايف (غير مُتحقق منه بشكل مستقل)"],
+  store: ["Declared by {store} (not independently verified)", "إقرار {store} (غير مُتحقق منه بشكل مستقل)"],
   none: ["Not supplied", "غير متوفر"],
 };
 
@@ -99,16 +101,16 @@ export const REASON_TEXT: Record<Reason, [string, string]> = {
   longest_warranty: ["Longest warranty", "أطول ضمان"],
   top_rated_seller: ["Highly rated seller", "بائع عالي التقييم"],
   fast_dispatch: ["Fast dispatch", "شحن سريع"],
-  verified: ["Condition evidence verified by TechRevive", "أدلة الحالة مُتحقق منها من تك ريفايف"],
-  direct_store: ["Sold directly by TechRevive", "يُباع مباشرة من تك ريفايف"],
+  verified: ["Condition evidence verified by {store}", "أدلة الحالة مُتحقق منها من {store}"],
+  direct_store: ["Sold directly by {store}", "يُباع مباشرة من {store}"],
 };
 export const FACTOR_TEXT: Record<Factor, [string, string, string, string]> = {
   price: ["Price", "السعر", "Lower prices score higher, relative to the cheapest offer.", "كلما انخفض السعر زادت النقاط مقارنة بأرخص عرض."],
   condition: ["Condition", "الحالة", "New > open box > refurbished > used; better cosmetic grade adds a little.", "جديد > علبة مفتوحة > مُجدد > مستعمل، والدرجة الشكلية الأفضل تضيف نقاطًا."],
   warranty: ["Warranty", "الضمان", "Longer warranty scores higher (up to 24 months).", "ضمان أطول يعني نقاطًا أعلى (حتى 24 شهرًا)."],
-  seller: ["Seller rating", "تقييم البائع", "Buyer ratings (needs at least 3 ratings, otherwise neutral); TechRevive direct sales get a fixed score.", "تقييمات المشترين (3 تقييمات على الأقل وإلا محايد)، ومبيعات تك ريفايف المباشرة لها نقاط ثابتة."],
+  seller: ["Seller rating", "تقييم البائع", "Buyer ratings (needs at least 3 ratings, otherwise neutral); {store} direct sales get a fixed score.", "تقييمات المشترين (3 تقييمات على الأقل وإلا محايد)، ومبيعات {store} المباشرة لها نقاط ثابتة."],
   dispatch: ["Dispatch time", "وقت التجهيز", "Faster handling time scores higher.", "كلما قل وقت التجهيز زادت النقاط."],
-  verification: ["Evidence", "الأدلة", "Verified by TechRevive scores highest; seller-declared a little; none scores zero.", "التحقق من تك ريفايف أعلى نقاط، وإقرار البائع قليل، وبدون أدلة صفر."],
+  verification: ["Evidence", "الأدلة", "Verified by {store} scores highest; seller-declared a little; none scores zero.", "التحقق من {store} أعلى نقاط، وإقرار البائع قليل، وبدون أدلة صفر."],
 };
 
 export type RankedOffer<T extends OfferLike> = { offer: T; score: number; parts: Record<Factor, number>; reasons: Reason[]; recommended: boolean };

@@ -90,7 +90,7 @@ async function Offers({ status, ret }: { status: string; ret: string }) {
                 </details>
                 <form action={setOfferVerification} className="mt-2 flex flex-wrap items-end gap-2 text-xs">
                   <input type="hidden" name="id" value={v.id} /><input type="hidden" name="return" value={ret} />
-                  <label>Evidence level<select name="verification" defaultValue={v.verification} className="in-a block py-1"><option value="NONE">None</option><option value="SELLER_DECLARED">Seller-declared</option><option value="PLATFORM_VERIFIED">Verified by TechRevive</option></select></label>
+                  <label>Evidence level<select name="verification" defaultValue={v.verification} className="in-a block py-1"><option value="NONE">None</option><option value="SELLER_DECLARED">Seller-declared</option><option value="PLATFORM_VERIFIED">Verified by the marketplace</option></select></label>
                   <label>Verified by<input name="testedBy" defaultValue={v.testedBy ?? ""} placeholder="Tester / lab" className="in-a block w-40 py-1" /></label>
                   <label>Date<input name="testedAt" type="date" defaultValue={v.testedAt ? v.testedAt.toISOString().slice(0, 10) : ""} className="in-a block py-1" /></label>
                   <button className="btn-a">Save evidence level</button>

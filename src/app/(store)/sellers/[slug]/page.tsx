@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireMarketplace } from "@/lib/modules";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n";
@@ -14,12 +15,12 @@ import { ContactSellerForm, RateSellerForm } from "@/components/marketplace/Sell
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale } = await getI18n();
+  const { locale, store } = await getI18n();
   const s = await db.seller.findUnique({ where: { slug: (await params).slug } });
   if (!s || s.status !== "APPROVED") return {};
   const about = loc(locale, s.about, s.aboutAr);
   return {
-    title: locale === "ar" ? `${s.shopName} — متجر على تك ريفايف` : `${s.shopName}: shop on TechRevive Marketplace`,
+    title: locale === "ar" ? `${s.shopName} — متجر على ${store}` : `${s.shopName}: shop on ${store}`,
     description: about.slice(0, 155) || `Buy PC hardware from ${s.shopName} in ${s.emirate}, UAE.`,
     alternates: { canonical: `/sellers/${s.slug}` },
     openGraph: { images: s.bannerUrl ? [s.bannerUrl] : s.logoUrl ? [s.logoUrl] : undefined },
@@ -27,8 +28,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function SellerShop({ params }: Props) {
+  await requireMarketplace();
   const { slug } = await params;
-  const { locale, t } = await getI18n();
+  const { locale, t, store } = await getI18n();
   const ar = locale === "ar";
   const seller = await db.seller.findUnique({ where: { slug } });
   if (!seller || seller.status !== "APPROVED") notFound();
@@ -82,7 +84,7 @@ export default async function SellerShop({ params }: Props) {
               <div className="card space-y-3 p-5 text-sm">
                 {seller.shippingPolicy && <div><h3 className="font-bold">{ar ? "سياسة الشحن" : "Shipping policy"}</h3><p className="mt-1 whitespace-pre-wrap text-slate-700">{seller.shippingPolicy}</p></div>}
                 {seller.returnPolicy && <div><h3 className="font-bold">{ar ? "سياسة الإرجاع" : "Return policy"}</h3><p className="mt-1 whitespace-pre-wrap text-slate-700">{seller.returnPolicy}</p></div>}
-                <p className="text-xs text-slate-500">{ar ? "جميع الطلبات محمية بضمان تك ريفايف للإرجاع خلال 14 يومًا." : "All orders are covered by TechRevive's 14-day return guarantee."}</p>
+                <p className="text-xs text-slate-500">{ar ? `جميع الطلبات تخضع لسياسة الإرجاع في ${store}.` : `All orders follow ${store}'s return policy.`}</p>
               </div>
             )}
             {Object.keys(social).length > 0 && <div className="card flex flex-wrap gap-3 p-5 text-sm">{Object.entries(social).map(([k, v]) => <a key={k} href={v} target="_blank" rel="noopener noreferrer nofollow" className="capitalize text-brand-700 hover:underline">{k}</a>)}</div>}

@@ -5,8 +5,10 @@ import { loc } from "@/lib/format";
 import NewsletterForm from "./NewsletterForm";
 
 export default async function Footer() {
-  const [{ t, locale }, s] = await Promise.all([getI18n(), getSettings()]);
+  const [{ t, locale, store }, s] = await Promise.all([getI18n(), getSettings()]);
   const socials = Object.entries(s.social).filter(([, v]) => v);
+  const m = s.modules, mkt = s.marketplace.enabled;
+  const L = (cond: boolean, item: [string, string]) => (cond ? [item] : []);
   return (
     <footer className="mt-20 bg-ink-900 text-slate-300">
       <div className="border-b border-white/10">
@@ -20,7 +22,12 @@ export default async function Footer() {
       </div>
       <div className="container-x grid gap-10 py-14 md:grid-cols-4">
         <div>
-          <p className="text-xl font-black text-white" dir="ltr">Tech<span className="text-brand-500">Revive</span></p>
+          {s.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={s.logoUrl} alt={store} className="h-9 w-auto" />
+          ) : (
+            <p className="text-xl font-black text-white">{store}</p>
+          )}
           <p className="mt-3 text-sm leading-relaxed">{t.footer.about}</p>
           <p className="mt-4 space-y-1 text-sm">
             <span className="block">📍 {loc(locale, s.address, s.addressAr)}</span>
@@ -34,14 +41,14 @@ export default async function Footer() {
             </div>
           )}
         </div>
-        <FooterCol title={t.footer.shop} links={[[t.header.hotDeals, "/deals"], [locale === "ar" ? "جمّع جهازك" : "PC Builder", "/build"], [t.header.collections, "/collections"], [locale === "ar" ? "مقارنة المنتجات" : "Compare products", "/compare"], [t.header.blog, "/blog"]]} />
-        <FooterCol title={t.footer.help} links={[[t.header.helpCenter, "/help"], [t.header.trackOrder, "/track"], [t.footer.warrantyReturns, "/pages/warranty"], [t.footer.delivery, "/help#delivery"], [locale === "ar" ? "قيّم جهازك للاستبدال" : "Trade-in estimator", "/trade-in"]]} />
-        <FooterCol title={t.footer.company} links={[[locale === "ar" ? "🏪 كن بائعًا" : "🏪 Become a seller", "/become-a-seller"], [locale === "ar" ? "تصفح المتاجر" : "Browse seller shops", "/sellers"], ...s.footerMenu.map((m) => [loc(locale, m.label, m.labelAr), m.url] as [string, string]), [t.footer.myAccount, "/account"]]} />
+        <FooterCol title={t.footer.shop} links={[[t.header.hotDeals, "/deals"], ...L(m.pcBuilder, [locale === "ar" ? "جمّع جهازك" : "PC Builder", "/build"]), [t.header.collections, "/collections"], ...L(m.compare, [locale === "ar" ? "مقارنة المنتجات" : "Compare products", "/compare"]), ...L(m.blog, [t.header.blog, "/blog"])]} />
+        <FooterCol title={t.footer.help} links={[[t.header.helpCenter, "/help"], [t.header.trackOrder, "/track"], [t.footer.warrantyReturns, "/pages/warranty"], [t.footer.delivery, "/help#delivery"], ...L(m.tradeIn, [locale === "ar" ? "قيّم جهازك للاستبدال" : "Trade-in estimator", "/trade-in"])]} />
+        <FooterCol title={t.footer.company} links={[...L(mkt, [locale === "ar" ? "🏪 كن بائعًا" : "🏪 Become a seller", "/become-a-seller"]), ...L(mkt, [locale === "ar" ? "تصفح المتاجر" : "Browse seller shops", "/sellers"]), ...s.footerMenu.filter((x) => (m.blog || !x.url.startsWith("/blog"))).map((m) => [loc(locale, m.label, m.labelAr), m.url] as [string, string]), [t.footer.myAccount, "/account"]]} />
       </div>
       <div className="border-t border-white/10">
         <div className="container-x flex flex-col items-center justify-between gap-4 py-6 text-xs md:flex-row">
           <p>© {new Date().getFullYear()} {s.legalName}. {t.footer.rights}{s.trn ? ` TRN ${s.trn}` : ""}</p>
-          <Link href="/become-a-seller" className="rounded-full bg-brand-600 px-4 py-1.5 font-semibold text-white hover:bg-brand-500">🏪 {locale === "ar" ? "كن بائعًا على تك ريفايف" : "Become a seller on TechRevive"}</Link>
+          {mkt && <Link href="/become-a-seller" className="rounded-full bg-brand-600 px-4 py-1.5 font-semibold text-white hover:bg-brand-500">🏪 {locale === "ar" ? `كن بائعًا على ${store}` : `Become a seller on ${store}`}</Link>}
           <div className="flex flex-wrap gap-2" dir="ltr">
             {["VISA", "Mastercard", "Apple Pay", "Google Pay", "COD"].map((p) => <span key={p} className="rounded-md bg-white/10 px-2.5 py-1 font-semibold text-white">{p}</span>)}
           </div>

@@ -71,7 +71,7 @@ export default async function SellerProducts({ searchParams }: { searchParams: P
                     </td>
                     <td className={td}>
                       <p className="text-xs">{cond.type ? CONDITION_TYPE_LABEL[cond.type][0] : "—"}{cond.grade ? ` · ${cond.grade}` : ""}</p>
-                      <p className="text-xs text-slate-500">{o.verification === "PLATFORM_VERIFIED" ? "✓ Verified by TechRevive" : o.verification === "SELLER_DECLARED" ? "Seller-declared" : "No evidence supplied"}</p>
+                      <p className="text-xs text-slate-500">{o.verification === "PLATFORM_VERIFIED" ? "✓ Verified by the marketplace" : o.verification === "SELLER_DECLARED" ? "Seller-declared" : "No evidence supplied"}</p>
                     </td>
                     <td className={td}><StatusBadge status={o.approvalStatus} />{o.rejectionReason && o.approvalStatus === "REJECTED" && <p className="mt-1 max-w-48 text-xs text-red-600">{o.rejectionReason}</p>}</td>
                     <td className={td}>

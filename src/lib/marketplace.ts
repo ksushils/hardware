@@ -149,4 +149,4 @@ export async function recomputeSellerRating(sellerId: string) {
 export function slugifyShop(s: string) {
   return s.toLowerCase().replace(/["']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 40);
 }
-export const RESERVED_SLUGS = ["admin", "seller", "sellers", "new", "apply", "techrevive", "store", "official", "support"];
+export const RESERVED_SLUGS = ["admin", "seller", "sellers", "new", "apply", "store", "marketplace", "official", "support"];

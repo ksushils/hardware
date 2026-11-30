@@ -320,7 +320,7 @@ export function productsToRows(products: ExportProduct[]): Row[] {
 
 export async function rowsToXlsx(rows: Row[], withGuide = false): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "TechRevive Admin";
+  wb.creator = "Store admin";
   const ws = wb.addWorksheet("Products", { views: [{ state: "frozen", ySplit: 1 }] });
   ws.columns = COLUMNS.map((c) => ({ header: c, key: c, width: ["Description", "Description (Arabic)", "Specs", "Image URLs"].includes(c) ? 40 : Math.max(12, c.length + 2) }));
   ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };

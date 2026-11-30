@@ -116,12 +116,12 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
                           <span className="w-8 text-center text-sm font-semibold">{i.quantity}</span>
                           <button name="quantity" value={i.quantity + 1} className="px-3 py-1.5 hover:bg-slate-100 disabled:opacity-30" disabled={i.quantity >= maxQty(i.variant, 20)} aria-label="+">+</button>
                         </form>
-                        <form action={toggleWarranty}>
+                        {s.modules.carePlus && <form action={toggleWarranty}>
                           <input type="hidden" name="variantId" value={i.variant.id} />
                           <button className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${i.warranty ? "border-brand-600 bg-brand-50 text-brand-700" : "border-slate-300"}`}>
                             {i.warranty ? t.cart.carePlusAdded : t.cart.carePlus} ({aed(warrantyPrice(i.variant.price, cfg), locale)}{t.cart.perUnit})
                           </button>
-                        </form>
+                        </form>}
                         <form action={saveForLater}><input type="hidden" name="variantId" value={i.variant.id} /><button className="text-sm text-slate-500 hover:text-brand-700">♡ {t.cart.saveForLater}</button></form>
                         <form action={removeCartItem} className="ms-auto"><input type="hidden" name="variantId" value={i.variant.id} /><button className="text-sm text-slate-500 hover:text-red-600">{t.common.remove}</button></form>
                       </div>

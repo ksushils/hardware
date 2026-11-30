@@ -7,7 +7,7 @@ import { requirePermission } from "@/lib/auth";
 import { logActivity } from "@/lib/activity";
 import { sendEmail, btn } from "@/lib/mailer";
 import { siteUrl } from "@/lib/site";
-import { updateSettings } from "@/lib/settings";
+import { getSettings, updateSettings } from "@/lib/settings";
 import { recomputeSellerRating, sellerBalance } from "@/lib/marketplace";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -37,7 +37,7 @@ export async function setSellerStatus(fd: FormData) {
     data: { status, rejectionReason: status === "APPROVED" ? null : reason || null, approvedAt: status === "APPROVED" ? new Date() : undefined },
   });
   const msg: Record<string, [string, string]> = {
-    APPROVED: [`Your shop ${seller.shopName} is approved 🎉`, `<p>Welcome to the TechRevive marketplace! You can now list products.</p>${btn(`${siteUrl()}/seller`, "Open seller portal")}`],
+    APPROVED: [`Your shop ${seller.shopName} is approved 🎉`, `<p>Welcome to the ${(await getSettings()).storeName} marketplace! You can now list products.</p>${btn(`${siteUrl()}/seller`, "Open seller portal")}`],
     REJECTED: [`Your seller application for ${seller.shopName}`, `<p>Unfortunately we couldn't approve your application.</p><p><b>Reason:</b> ${reason}</p><p>You can reply to this email with updated documents.</p>`],
     SUSPENDED: [`Your shop ${seller.shopName} has been suspended`, `<p>Your products are hidden from the store while your shop is suspended.</p><p><b>Reason:</b> ${reason}</p>`],
     PENDING: [`Your shop ${seller.shopName} is under review`, `<p>Your shop is being reviewed again by our team.</p>`],

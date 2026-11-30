@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireMarketplace } from "@/lib/modules";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n";
@@ -10,6 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SellersDirectory({ searchParams }: { searchParams: Promise<{ q?: string; sort?: string }> }) {
+  await requireMarketplace();
   const { locale } = await getI18n();
   const ar = locale === "ar";
   const sp = await searchParams;

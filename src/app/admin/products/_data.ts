@@ -11,7 +11,7 @@ export async function editorLookups() {
   return { categories, collections };
 }
 
-export const storeHost = () => (process.env.NEXT_PUBLIC_SITE_URL || "https://techrevive.ae").replace(/^https?:\/\//, "").replace(/\/$/, "");
+export const storeHost = () => (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/^https?:\/\//, "").replace(/\/$/, "");
 
 export function emptyProduct(categoryId = ""): ProductInput {
   return {

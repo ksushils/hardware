@@ -43,7 +43,7 @@ export default function ArticleForm({ article }: { article?: Article }) {
           </Card>
           <Card title="Organisation">
             <div className="space-y-3">
-              <Field label="Author"><input name="author" defaultValue={article?.author ?? "TechRevive Team"} className="in-a" /></Field>
+              <Field label="Author"><input name="author" defaultValue={article?.author ?? ""} className="in-a" /></Field>
               <Field label="Tags" help="Comma separated"><input name="tags" defaultValue={article?.tags} className="in-a" /></Field>
               <Field label="URL handle" help={<>/blog/<b>{article?.handle ?? "handle"}</b></>}><input name="handle" defaultValue={article?.handle} className="in-a font-mono text-xs" /></Field>
             </div>

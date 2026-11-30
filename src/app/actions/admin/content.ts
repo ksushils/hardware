@@ -6,7 +6,7 @@ import path from "node:path";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { logActivity } from "@/lib/activity";
-import { updateSettings, type MenuItem } from "@/lib/settings";
+import { getSettings, updateSettings, type MenuItem } from "@/lib/settings";
 import { saveUpload } from "@/lib/uploads";
 import { slugify } from "@/lib/format";
 
@@ -63,7 +63,7 @@ export async function saveArticle(_: FS, fd: FormData): Promise<FS> {
   const pub = str(fd, "publishedAt");
   const data = {
     title, handle, titleAr: str(fd, "titleAr"), excerpt: str(fd, "excerpt"), excerptAr: str(fd, "excerptAr"),
-    body: str(fd, "body"), bodyAr: str(fd, "bodyAr"), image, author: str(fd, "author") || "TechRevive Team",
+    body: str(fd, "body"), bodyAr: str(fd, "bodyAr"), image, author: str(fd, "author") || `${(await getSettings()).storeName} Team`,
     tags: str(fd, "tags"), published: fd.get("published") === "on", publishedAt: pub ? new Date(pub) : new Date(),
   };
   const a = id ? await db.article.update({ where: { id }, data }) : await db.article.create({ data });

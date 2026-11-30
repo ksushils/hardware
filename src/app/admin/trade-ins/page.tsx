@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { requireModule } from "@/lib/modules";
 import { requirePermission } from "@/lib/auth";
 import { PageHeader, Card, StatusBadge, Tabs, EmptyState, th, td } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/client";
@@ -8,6 +9,7 @@ export const metadata = { title: "Trade-ins" };
 const STATUSES = ["NEW", "QUOTED", "COLLECTED", "PAID", "REJECTED"];
 
 export default async function TradeIns({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  await requireModule("tradeIn");
   await requirePermission("orders");
   const { status } = await searchParams;
   const rows = await db.tradeIn.findMany({ where: status ? { status } : {}, orderBy: { createdAt: "desc" }, take: 200 });

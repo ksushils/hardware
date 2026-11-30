@@ -84,7 +84,7 @@ export async function applyAsSeller(_: FormState, fd: FormData): Promise<FormSta
   await logActivity({ id: user.id, name: user.name }, "applied", "seller", `Seller application: ${seller.shopName}`, seller.id);
   await sendEmail(
     d.email,
-    ar ? "استلمنا طلبك للبيع على تك ريفايف" : `We received your seller application for ${d.shopName}`,
+    ar ? `استلمنا طلبك للبيع على ${s.storeNameAr || s.storeName}` : `We received your seller application for ${d.shopName}`,
     status === "APPROVED"
       ? `<p>${ar ? "تمت الموافقة على متجرك! ابدأ بإضافة منتجاتك." : "Your shop is approved! Start adding products."}</p>${btn(`${siteUrl()}/seller`, ar ? "لوحة البائع" : "Open seller portal")}`
       : `<p>${ar ? "شكرًا لتقديمك. سيراجع فريقنا طلبك خلال يومي عمل." : "Thanks for applying. Our team will review your application within 2 business days."}</p>`,

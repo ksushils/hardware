@@ -3,7 +3,9 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
 import { logActivity } from "@/lib/activity";
-import { getSettings, updateSettings } from "@/lib/settings";
+import { getSettings, replaceSetting, updateSettings } from "@/lib/settings";
+import { dictLeaves } from "@/lib/dictPaths";
+import en from "@/i18n/en";
 import { saveUpload } from "@/lib/uploads";
 import { EMIRATES } from "@/lib/format";
 
@@ -59,7 +61,21 @@ export async function saveTheme(_: FS, fd: FormData): Promise<FS> {
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Upload failed." };
   }
+  const hex = (k: string, def: string) => (/^#[0-9a-f]{6}$/i.test(s(fd, k)) ? s(fd, k).toLowerCase() : def);
+  const cur = await getSettings();
+  let categorySections: string[] = cur.home.categorySections;
+  try {
+    const raw = JSON.parse(s(fd, "categorySections") || "[]");
+    if (Array.isArray(raw)) {
+      const known = new Set((await db.category.findMany({ select: { slug: true } })).map((c) => c.slug));
+      categorySections = [...new Set(raw.map(String).filter((x) => known.has(x)))].slice(0, 12);
+    }
+  } catch {
+    return { error: "Invalid homepage category selection." };
+  }
   await updateSettings({
+    brand: { primary: hex("brand_primary", cur.brand.primary), ink: hex("brand_ink", cur.brand.ink), accent: hex("brand_accent", cur.brand.accent) },
+    home: { ...cur.home, categorySections },
     announcement: { enabled: b(fd, "annEnabled"), text: s(fd, "annText"), textAr: s(fd, "annTextAr") },
     hero: {
       title: s(fd, "title"), titleAr: s(fd, "titleAr"), highlight: s(fd, "highlight"), highlightAr: s(fd, "highlightAr"),
@@ -155,4 +171,38 @@ export async function saveCarrierWindow(_: FS, fd: FormData): Promise<FS> {
   const cur = (await getSettings()).delivery;
   await updateSettings({ delivery: { ...cur, carrierMinDays: min, carrierMaxDays: max } });
   return done(user, "delivery window");
+}
+
+// ───────── Modules (feature switches per marketplace) ─────────
+const MODULE_KEYS = ["conditionGrading", "pcBuilder", "tradeIn", "carePlus", "compare", "blog", "giftCards", "questions"] as const;
+
+export async function saveModules(_: FS, fd: FormData): Promise<FS> {
+  const user = await requirePermission("settings");
+  const cur = await getSettings();
+  const modules = { ...cur.modules };
+  for (const k of MODULE_KEYS) modules[k] = b(fd, k);
+  await updateSettings({ modules, marketplace: { ...cur.marketplace, enabled: b(fd, "marketplace") } });
+  return done(user, "modules");
+}
+
+// ───────── Wording overrides ─────────
+export async function saveWording(_: FS, fd: FormData): Promise<FS> {
+  const user = await requirePermission("settings");
+  let raw: unknown;
+  try {
+    raw = JSON.parse(s(fd, "copy") || "{}");
+  } catch {
+    return { error: "Invalid wording data." };
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { error: "Invalid wording data." };
+  const allowed = dictLeaves(en);
+  const copy: Record<string, { en?: string; ar?: string }> = {};
+  for (const [path, v] of Object.entries(raw as Record<string, { en?: unknown; ar?: unknown }>)) {
+    if (!(path in allowed) || !v || typeof v !== "object") continue;
+    const e = typeof v.en === "string" ? v.en.trim().slice(0, 2000) : "";
+    const a = typeof v.ar === "string" ? v.ar.trim().slice(0, 2000) : "";
+    if (e || a) copy[path] = { ...(e ? { en: e } : {}), ...(a ? { ar: a } : {}) };
+  }
+  await replaceSetting("copy", copy);
+  return done(user, `wording (${Object.keys(copy).length} overrides)`);
 }

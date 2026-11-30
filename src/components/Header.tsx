@@ -16,6 +16,7 @@ export default async function Header() {
   ]);
   const wishCount = user ? await db.wishlistItem.count({ where: { userId: user.id } }) : 0;
   const storeName = loc(locale, s.storeName, s.storeNameAr);
+  const m = s.modules, mkt = s.marketplace.enabled;
 
   return (
     <header className="sticky top-0 z-40 bg-white shadow-sm">
@@ -23,7 +24,7 @@ export default async function Header() {
         <div className="container-x flex h-9 items-center justify-between gap-4">
           <p className="truncate">{s.announcement.enabled ? loc(locale, s.announcement.text, s.announcement.textAr) : ""}</p>
           <div className="flex shrink-0 items-center gap-4">
-            <Link href="/become-a-seller" className="font-semibold text-brand-500 hover:underline">🏪 {locale === "ar" ? "كن بائعًا" : "Become a seller"}</Link>
+            {mkt && <Link href="/become-a-seller" className="font-semibold text-brand-500 hover:underline">🏪 {locale === "ar" ? "كن بائعًا" : "Become a seller"}</Link>}
             <Link href="/help" className="hidden hover:underline sm:inline">{t.header.helpCenter}</Link>
             <Link href="/track" className="hidden hover:underline sm:inline">{t.header.trackOrder}</Link>
             {s.languages.arabicEnabled && (
@@ -43,8 +44,8 @@ export default async function Header() {
             <img src={s.logoUrl} alt={storeName} className="h-9 w-auto" />
           ) : (
             <>
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-600 text-lg font-black text-white">T</span>
-              <span className="hidden text-xl font-black tracking-tight sm:block" dir="ltr">Tech<span className="text-brand-600">Revive</span></span>
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-600 text-lg font-black text-white">{storeName.trim().charAt(0).toUpperCase()}</span>
+              <span className="hidden text-xl font-black tracking-tight text-brand-700 sm:block">{storeName}</span>
             </>
           )}
         </Link>
@@ -55,7 +56,7 @@ export default async function Header() {
             <span className="hidden text-sm font-medium lg:block">{user ? user.name.split(" ")[0] : t.common.signIn}</span>
           </Link>
           {isStaff(user) && <Link href="/admin" className="hidden rounded-xl px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 md:block">{t.common.admin}</Link>}
-          <CompareLink />
+          {m.compare && <CompareLink />}
           <Link href="/account/wishlist" className="relative rounded-xl p-2 hover:bg-slate-100" title={t.common.wishlist} aria-label={t.common.wishlist}>
             <HeartIcon />
             {wishCount > 0 && <Badge n={wishCount} />}
@@ -70,16 +71,16 @@ export default async function Header() {
       <div className="border-t border-slate-100">
         <div className="container-x flex gap-1 overflow-x-auto py-2 text-sm font-medium [scrollbar-width:none]">
           <Link href="/deals" className="whitespace-nowrap rounded-lg px-3 py-1.5 font-bold text-accent hover:bg-red-50">{t.header.hotDeals}</Link>
-          <Link href="/build" className="whitespace-nowrap rounded-lg px-3 py-1.5 font-semibold text-brand-700 hover:bg-brand-50">🛠️ {locale === "ar" ? "جمّع جهازك" : "PC Builder"}</Link>
-          <Link href="/express" className="whitespace-nowrap rounded-lg px-3 py-1.5 hover:bg-slate-100">{t.header.express}</Link>
+          {m.pcBuilder && <Link href="/build" className="whitespace-nowrap rounded-lg px-3 py-1.5 font-semibold text-brand-700 hover:bg-brand-50">🛠️ {locale === "ar" ? "جمّع جهازك" : "PC Builder"}</Link>}
+          {s.modules.express && <Link href="/express" className="whitespace-nowrap rounded-lg px-3 py-1.5 hover:bg-slate-100">{t.header.express}</Link>}
           {categories.map((c) => (
             <Link key={c.id} href={`/category/${c.slug}`} className="whitespace-nowrap rounded-lg px-3 py-1.5 text-slate-700 hover:bg-slate-100">{loc(locale, c.name, c.nameAr)}</Link>
           ))}
           {s.mainMenu.map((m) => <Link key={m.url} href={m.url} className="whitespace-nowrap rounded-lg px-3 py-1.5 text-slate-700 hover:bg-slate-100">{loc(locale, m.label, m.labelAr)}</Link>)}
           <Link href="/collections" className="whitespace-nowrap rounded-lg px-3 py-1.5 text-slate-700 hover:bg-slate-100">{t.header.collections}</Link>
-          <Link href="/blog" className="whitespace-nowrap rounded-lg px-3 py-1.5 text-slate-700 hover:bg-slate-100">{t.header.blog}</Link>
-          <Link href="/sellers" className="whitespace-nowrap rounded-lg px-3 py-1.5 text-slate-700 hover:bg-slate-100">{locale === "ar" ? "المتاجر" : "Shops"}</Link>
-          <Link href="/become-a-seller" className="whitespace-nowrap rounded-lg px-3 py-1.5 font-semibold text-brand-700 hover:bg-brand-50">🏪 {locale === "ar" ? "كن بائعًا" : "Sell on TechRevive"}</Link>
+          {m.blog && <Link href="/blog" className="whitespace-nowrap rounded-lg px-3 py-1.5 text-slate-700 hover:bg-slate-100">{t.header.blog}</Link>}
+          {mkt && <Link href="/sellers" className="whitespace-nowrap rounded-lg px-3 py-1.5 text-slate-700 hover:bg-slate-100">{locale === "ar" ? "المتاجر" : "Shops"}</Link>}
+          {mkt && <Link href="/become-a-seller" className="whitespace-nowrap rounded-lg px-3 py-1.5 font-semibold text-brand-700 hover:bg-brand-50">🏪 {locale === "ar" ? `بِع على ${storeName}` : `Sell on ${storeName}`}</Link>}
         </div>
       </div>
     </header>

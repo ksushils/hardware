@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { getSettings } from "@/lib/settings";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/auth";
@@ -95,6 +96,7 @@ export async function restoreCheckoutCart(token: string) {
 
 /** PC Builder → adds every selected part to the cart. */
 export async function addBuildToCart(variantIds: string[]) {
+  if (!(await getSettings()).modules.pcBuilder) return;
   for (const id of variantIds.slice(0, 12)) await addEntry(id, 1);
   revalidatePath("/", "layout");
   redirect("/cart?added=1");

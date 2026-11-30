@@ -5,7 +5,7 @@ import type en from "@/i18n/en";
 /** What client components may know about the current marketplace (never secrets). */
 export type SiteInfo = {
   store: string; // store name in the current language
-  modules: { conditionGrading: boolean; pcBuilder: boolean; tradeIn: boolean; carePlus: boolean; compare: boolean; blog: boolean; giftCards: boolean; questions: boolean };
+  modules: { conditionGrading: boolean; express: boolean; pcBuilder: boolean; tradeIn: boolean; carePlus: boolean; compare: boolean; blog: boolean; giftCards: boolean; questions: boolean };
   marketplace: boolean;
 };
 type Ctx = { locale: "en" | "ar"; t: typeof en; site: SiteInfo };

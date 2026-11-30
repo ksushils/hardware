@@ -30,7 +30,7 @@ export default function BuyBox({ variants, options, priceNew, express, name, cfg
   variants: BuyOffer[]; options: O[]; priceNew: number; express: boolean; name: string; cfg: PricingConfig; codEnabled: boolean; onImage?: string;
   defaults: { warrantyMonths: number; returnDays: number; storeName: string; storeNameAr: string }; batteryRelevant: boolean;
 }) {
-  const { t, locale } = useI18n();
+  const { t, locale, site: { store, modules } } = useI18n();
   const ar = locale === "ar";
   const T = (en: string, a: string) => (ar ? a : en);
   const initial = variants.find(offerAvailable) ?? variants[0];
@@ -99,10 +99,10 @@ export default function BuyBox({ variants, options, priceNew, express, name, cfg
         <div>
           <div className="flex flex-wrap items-baseline gap-3">
             <span className="text-3xl font-black">{aed(price, locale)}</span>
-            {off > 0 && <span className="rounded-full bg-red-50 px-2.5 py-1 text-sm font-bold text-accent">{fmt(t.product.vsNew, { n: off })}</span>}
+            {modules.conditionGrading && off > 0 && <span className="rounded-full bg-red-50 px-2.5 py-1 text-sm font-bold text-accent">{fmt(t.product.vsNew, { n: off })}</span>}
           </div>
-          {refNew > price && <p className="mt-1 text-sm text-slate-500"><span className="line-through">{aed(refNew, locale)}</span> {t.product.brandNew} · {t.common.vatIncluded}</p>}
-          {refNew > price && <p className="mt-1 text-sm font-semibold text-brand-700">{ar ? `وفّر ${aed(refNew - price, locale)}` : `You save ${aed(refNew - price, locale)}`}</p>}
+          {modules.conditionGrading && refNew > price && <p className="mt-1 text-sm text-slate-500"><span className="line-through">{aed(refNew, locale)}</span> {t.product.brandNew} · {t.common.vatIncluded}</p>}
+          {modules.conditionGrading && refNew > price && <p className="mt-1 text-sm font-semibold text-brand-700">{ar ? `وفّر ${aed(refNew - price, locale)}` : `You save ${aed(refNew - price, locale)}`}</p>}
           <p className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{t.product.payIn4} <b>{aed(installment(price), locale)}</b></p>
         </div>
 
@@ -142,7 +142,7 @@ export default function BuyBox({ variants, options, priceNew, express, name, cfg
                 onPick={() => setChosen(r.offer.id)} defaults={defaults} condValue={condValue} sellerName={sellerName(r.offer)} />)}
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-              <p>{T("“Recommended” weighs price, condition, warranty, seller rating, dispatch time and evidence — not price alone.", "«موصى به» يوازن بين السعر والحالة والضمان وتقييم البائع ووقت التجهيز والأدلة، وليس السعر فقط.")} <Link href="/grading#ranking" className="font-semibold text-brand-700 underline">{T("How offers are ranked", "كيف نرتب العروض")}</Link></p>
+              <p>{T("“Recommended” weighs price, condition, warranty, seller rating, dispatch time and evidence — not price alone.", "«موصى به» يوازن بين السعر والحالة والضمان وتقييم البائع ووقت التجهيز والأدلة، وليس السعر فقط.")} {modules.conditionGrading && <Link href="/grading#ranking" className="font-semibold text-brand-700 underline">{T("How offers are ranked", "كيف نرتب العروض")}</Link>}</p>
               <button type="button" onClick={() => setCompareOpen(true)} className="btn-outline px-3 py-1.5 text-xs">⇄ {T("Compare offers", "قارن العروض")}</button>
             </div>
           </fieldset>
@@ -150,7 +150,7 @@ export default function BuyBox({ variants, options, priceNew, express, name, cfg
 
         {v && available && v.trackInventory && !v.continueSelling && v.stock <= 3 && <p className="text-sm font-semibold text-amber-600">⚠ {fmt(t.common.onlyLeft, { n: v.stock })}</p>}
 
-        {available && (
+        {available && modules.carePlus && (
           <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3">
             <input type="checkbox" name="warranty" checked={warranty} onChange={(e) => setWarranty(e.target.checked)} className="mt-1 accent-brand-600" />
             <span className="text-sm"><b>{fmt(t.product.carePlus, { amount: aed(wp, locale) })}</b><br /><span className="text-slate-600">{t.product.carePlusText}</span></span>
@@ -176,7 +176,7 @@ export default function BuyBox({ variants, options, priceNew, express, name, cfg
 
       {v && !available && <StockAlert variantId={v.id} />}
 
-      {v && <ConditionPanel v={v} cond={cond} batteryRelevant={batteryRelevant} defaults={defaults} sellerName={sellerName(v)} />}
+      {v && <ConditionPanel v={v} cond={cond} batteryRelevant={batteryRelevant} defaults={defaults} sellerName={sellerName(v)} grading={modules.conditionGrading} />}
 
       {express && available && !v?.sellerId && <DeliveryCountdown />}
       <ul className="space-y-1.5 text-sm text-slate-600">
@@ -211,7 +211,7 @@ export default function BuyBox({ variants, options, priceNew, express, name, cfg
 function OfferRow({ r, lowest, checked, onPick, defaults, condValue, sellerName }: {
   r: RankedOffer<BuyOffer>; lowest: number; checked: boolean; onPick: () => void; defaults: { warrantyMonths: number; returnDays: number }; condValue: string | null; sellerName: string;
 }) {
-  const { locale } = useI18n();
+  const { locale, site: { store, modules } } = useI18n();
   const ar = locale === "ar";
   const o = r.offer;
   const sold = !offerAvailable(o);
@@ -230,15 +230,15 @@ function OfferRow({ r, lowest, checked, onPick, defaults, condValue, sellerName 
             {sold && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold">{ar ? "نفدت الكمية" : "Sold out"}</span>}
           </div>
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-600">
-            {cond.type && <span className="font-semibold">{L(CONDITION_TYPE_LABEL[cond.type], locale)}{cond.grade ? ` · ${cond.grade}` : ""}</span>}
+            {modules.conditionGrading && cond.type && <span className="font-semibold">{L(CONDITION_TYPE_LABEL[cond.type], locale, store)}{cond.grade ? ` · ${cond.grade}` : ""}</span>}
             {o.batteryHealth != null && <span>🔋 {o.batteryHealth}%</span>}
-            <span>🛡️ {w.months ? (ar ? `${w.months} شهرًا` : `${w.months} mo`) : ar ? "بدون ضمان" : "No warranty"} · {L(WARRANTY_PROVIDER_LABEL[w.provider], locale)}</span>
+            <span>🛡️ {w.months ? (ar ? `${w.months} شهرًا` : `${w.months} mo`) : ar ? "بدون ضمان" : "No warranty"} · {L(WARRANTY_PROVIDER_LABEL[w.provider], locale, store)}</span>
             <span>↩️ {ar ? `${w.returnDays} يومًا` : `${w.returnDays}-day returns`}</span>
             <span>📦 {ar ? `تجهيز ${o.handlingDays} يوم` : `Ships in ${o.handlingDays} day${o.handlingDays === 1 ? "" : "s"}`}</span>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <EvidencePill level={level === "none" ? "none" : level} compact />
-            {r.recommended && r.reasons.length > 0 && <span className="text-xs text-brand-700">{ar ? "لأن: " : "Because: "}{r.reasons.map((x) => L(REASON_TEXT[x], locale)).join(" · ")}</span>}
+            {modules.conditionGrading && <EvidencePill level={level === "none" ? "none" : level} compact />}
+            {r.recommended && r.reasons.length > 0 && <span className="text-xs text-brand-700">{ar ? "لأن: " : "Because: "}{r.reasons.map((x) => L(REASON_TEXT[x], locale, store)).join(" · ")}</span>}
           </div>
         </div>
         <div className="text-end">
@@ -262,22 +262,22 @@ const pillTone: Record<EvidenceLevel, string> = {
   verified: "bg-emerald-100 text-emerald-800", declared: "bg-slate-100 text-slate-700", store: "bg-slate-100 text-slate-700", none: "bg-amber-50 text-amber-700",
 };
 function EvidencePill({ level, compact }: { level: EvidenceLevel; compact?: boolean }) {
-  const { locale } = useI18n();
-  const short: Record<EvidenceLevel, [string, string]> = { verified: ["✓ Verified by TechRevive", "✓ مُتحقق منه"], declared: ["Seller-declared", "إقرار البائع"], store: ["Store-declared", "إقرار المتجر"], none: ["Not supplied", "غير متوفر"] };
-  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${pillTone[level]}`} title={L(EVIDENCE_LABEL[level], locale)}>{compact ? L(short[level], locale) : L(EVIDENCE_LABEL[level], locale)}</span>;
+  const { locale, site: { store } } = useI18n();
+  const short: Record<EvidenceLevel, [string, string]> = { verified: ["✓ Verified by {store}", "✓ مُتحقق منه"], declared: ["Seller-declared", "إقرار البائع"], store: ["Store-declared", "إقرار المتجر"], none: ["Not supplied", "غير متوفر"] };
+  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${pillTone[level]}`} title={L(EVIDENCE_LABEL[level], locale, store)}>{compact ? L(short[level], locale, store) : L(EVIDENCE_LABEL[level], locale, store)}</span>;
 }
 
-function ConditionPanel({ v, cond, batteryRelevant, defaults, sellerName }: {
-  v: BuyOffer; cond: { type: string | null; grade: string | null }; batteryRelevant: boolean; defaults: { warrantyMonths: number; returnDays: number }; sellerName: string;
+function ConditionPanel({ v, cond, batteryRelevant, defaults, sellerName, grading }: {
+  v: BuyOffer; cond: { type: string | null; grade: string | null }; batteryRelevant: boolean; defaults: { warrantyMonths: number; returnDays: number }; sellerName: string; grading: boolean;
 }) {
-  const { locale } = useI18n();
+  const { locale, site: { store } } = useI18n();
   const ar = locale === "ar";
   const T = (en: string, a: string) => (ar ? a : en);
   const lvl = (present: boolean) => evidenceLevel(v, present);
   const w = warrantyFacts(v, defaults, cond.type);
   const tested = v.testedAt ? new Date(v.testedAt).toLocaleDateString(ar ? "ar-AE" : "en-AE", { dateStyle: "medium" }) : null;
   const rows: [string, string | null, boolean][] = [
-    [T("Commercial condition", "الحالة التجارية"), cond.type ? L(CONDITION_TYPE_LABEL[cond.type], locale) : null, true],
+    [T("Commercial condition", "الحالة التجارية"), cond.type ? L(CONDITION_TYPE_LABEL[cond.type], locale, store) : null, true],
     [T("Cosmetic grade", "الدرجة الشكلية"), cond.grade, true],
     [T("Functional status", "الحالة الوظيفية"), v.functionalStatus, true],
     ...(batteryRelevant || v.batteryHealth != null ? [[T("Battery health", "صحة البطارية"), v.batteryHealth != null ? `${v.batteryHealth}%${v.batteryCycles != null ? ` · ${v.batteryCycles} ${T("cycles", "دورة")}` : ""}` : null, true] as [string, string | null, boolean]] : []),
@@ -287,8 +287,9 @@ function ConditionPanel({ v, cond, batteryRelevant, defaults, sellerName }: {
   ];
   return (
     <details open className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
-      <summary className="cursor-pointer font-bold">{T("Condition, evidence & terms of this offer", "حالة هذا العرض وأدلته وشروطه")}</summary>
-      <p className="mt-1 text-xs text-slate-500">{T("Sold by", "يُباع بواسطة")} <b>{sellerName}</b>. {T("Each point shows who stands behind it.", "كل نقطة توضح الجهة المسؤولة عنها.")}</p>
+      <summary className="cursor-pointer font-bold">{grading ? T("Condition, evidence & terms of this offer", "حالة هذا العرض وأدلته وشروطه") : T("Warranty & returns of this offer", "الضمان والإرجاع لهذا العرض")}</summary>
+      <p className="mt-1 text-xs text-slate-500">{T("Sold by", "يُباع بواسطة")} <b>{sellerName}</b>.{grading ? " " + T("Each point shows who stands behind it.", "كل نقطة توضح الجهة المسؤولة عنها.") : ""}</p>
+      {grading && <>
       <dl className="mt-3 divide-y divide-slate-100">
         {rows.map(([label, value]) => (
           <div key={label} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-2">
@@ -300,10 +301,11 @@ function ConditionPanel({ v, cond, batteryRelevant, defaults, sellerName }: {
       <p className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-600">
         {v.photos.length ? T(`📷 ${v.photos.length} photo(s) of this exact unit are in the gallery.`, `📷 ${v.photos.length} صور لهذه القطعة تحديدًا في المعرض.`) : cond.type && cond.type !== "NEW" ? T("📷 No photos of this exact unit were supplied. The gallery shows catalogue images, which may not show the unit you receive.", "📷 لم يتم تقديم صور لهذه القطعة تحديدًا. يعرض المعرض صور الكتالوج وقد لا تمثل القطعة التي ستستلمها.") : T("📷 The gallery shows catalogue images of this product.", "📷 يعرض المعرض صور الكتالوج لهذا المنتج.")}
       </p>
+      </>}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="rounded-lg border border-slate-200 p-3">
           <p className="font-semibold">🛡️ {T("Warranty", "الضمان")}</p>
-          <p className="mt-1">{w.months ? T(`${w.months} months`, `${w.months} شهرًا`) : T("No warranty", "بدون ضمان")} · {L(WARRANTY_PROVIDER_LABEL[w.provider], locale)}</p>
+          <p className="mt-1">{w.months ? T(`${w.months} months`, `${w.months} شهرًا`) : T("No warranty", "بدون ضمان")} · {L(WARRANTY_PROVIDER_LABEL[w.provider], locale, store)}</p>
           {w.terms && <p className="mt-1 text-xs text-slate-600">{w.terms}</p>}
           <p className="mt-1 text-xs text-slate-500">{T("Service geography: UAE.", "نطاق الخدمة: الإمارات.")}{w.standard ? " " + T("Standard store terms apply.", "تسري شروط المتجر القياسية.") : ""}</p>
         </div>
@@ -314,7 +316,7 @@ function ConditionPanel({ v, cond, batteryRelevant, defaults, sellerName }: {
           <p className="mt-1 text-xs text-slate-500">{T("Your statutory rights are not affected.", "لا يؤثر ذلك على حقوقك القانونية.")}</p>
         </div>
       </div>
-      <p className="mt-3 text-xs text-slate-500">{T("Terms are saved with your order at checkout, so later changes by the seller never reduce them.", "تُحفظ هذه الشروط مع طلبك عند الدفع، فلا تُنتقص بتعديلات لاحقة من البائع.")} <Link href="/grading" className="font-semibold text-brand-700 underline">{T("Grading & evidence guide", "دليل التصنيف والأدلة")}</Link></p>
+      <p className="mt-3 text-xs text-slate-500">{T("Terms are saved with your order at checkout, so later changes by the seller never reduce them.", "تُحفظ هذه الشروط مع طلبك عند الدفع، فلا تُنتقص بتعديلات لاحقة من البائع.")} {grading && <Link href="/grading" className="font-semibold text-brand-700 underline">{T("Grading & evidence guide", "دليل التصنيف والأدلة")}</Link>}</p>
     </details>
   );
 }
@@ -324,7 +326,8 @@ function ConditionPanel({ v, cond, batteryRelevant, defaults, sellerName }: {
 function CompareModal({ ranked, onClose, onPick, defaults, condValue, batteryRelevant, sellerName }: {
   ranked: RankedOffer<BuyOffer>[]; onClose: () => void; onPick: (id: string) => void; defaults: { warrantyMonths: number; returnDays: number }; condValue: string | null; batteryRelevant: boolean; sellerName: (o: BuyOffer) => string;
 }) {
-  const { locale } = useI18n();
+  const { locale, site: { store, modules } } = useI18n();
+  const grading = modules.conditionGrading;
   const ar = locale === "ar";
   const T = (en: string, a: string) => (ar ? a : en);
   useEffect(() => {
@@ -345,15 +348,15 @@ function CompareModal({ ranked, onClose, onPick, defaults, condValue, batteryRel
             <tbody>
               {row(T("Seller", "البائع"), (r) => <><b>{sellerName(r.offer)}</b>{r.recommended && <span className="ms-1 rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold text-white">★</span>}<br /><span className="text-xs text-slate-500">{r.offer.seller ? (r.offer.seller.ratingCount ? `★ ${r.offer.seller.ratingAvg.toFixed(1)} (${r.offer.seller.ratingCount})` : T("New seller", "بائع جديد")) : T("Direct", "مباشر")}</span></>)}
               {row(T("Price", "السعر"), (r) => <b className="text-base">{aed(r.offer.price, locale)}</b>)}
-              {row(T("Condition", "الحالة"), (r) => { const c = effectiveCondition(r.offer, condValue); return c.type ? `${L(CONDITION_TYPE_LABEL[c.type], locale)}${c.grade ? ` · ${c.grade}` : ""}` : NS; })}
-              {row(T("Functional status", "الحالة الوظيفية"), (r) => r.offer.functionalStatus ?? NS)}
-              {(batteryRelevant || ranked.some((r) => r.offer.batteryHealth != null)) && row(T("Battery", "البطارية"), (r) => (r.offer.batteryHealth != null ? `${r.offer.batteryHealth}%${r.offer.batteryCycles != null ? ` · ${r.offer.batteryCycles} ${T("cycles", "دورة")}` : ""}` : NS))}
-              {row(T("Repairs", "الإصلاحات"), (r) => r.offer.repairDisclosure ?? NS)}
-              {row(T("Accessories", "الملحقات"), (r) => r.offer.accessories ?? NS)}
-              {row(T("Warranty", "الضمان"), (r) => { const w = warrantyFacts(r.offer, defaults, effectiveCondition(r.offer, condValue).type); return `${w.months ? T(`${w.months} months`, `${w.months} شهرًا`) : T("None", "بدون")} · ${L(WARRANTY_PROVIDER_LABEL[w.provider], locale)}`; })}
+              {grading && row(T("Condition", "الحالة"), (r) => { const c = effectiveCondition(r.offer, condValue); return c.type ? `${L(CONDITION_TYPE_LABEL[c.type], locale, store)}${c.grade ? ` · ${c.grade}` : ""}` : NS; })}
+              {grading && row(T("Functional status", "الحالة الوظيفية"), (r) => r.offer.functionalStatus ?? NS)}
+              {grading && (batteryRelevant || ranked.some((r) => r.offer.batteryHealth != null)) && row(T("Battery", "البطارية"), (r) => (r.offer.batteryHealth != null ? `${r.offer.batteryHealth}%${r.offer.batteryCycles != null ? ` · ${r.offer.batteryCycles} ${T("cycles", "دورة")}` : ""}` : NS))}
+              {grading && row(T("Repairs", "الإصلاحات"), (r) => r.offer.repairDisclosure ?? NS)}
+              {grading && row(T("Accessories", "الملحقات"), (r) => r.offer.accessories ?? NS)}
+              {row(T("Warranty", "الضمان"), (r) => { const w = warrantyFacts(r.offer, defaults, effectiveCondition(r.offer, condValue).type); return `${w.months ? T(`${w.months} months`, `${w.months} شهرًا`) : T("None", "بدون")} · ${L(WARRANTY_PROVIDER_LABEL[w.provider], locale, store)}`; })}
               {row(T("Returns", "الإرجاع"), (r) => T(`${warrantyFacts(r.offer, defaults, null).returnDays} days`, `${warrantyFacts(r.offer, defaults, null).returnDays} يومًا`))}
               {row(T("Dispatch", "التجهيز"), (r) => T(`${r.offer.handlingDays} business day(s)`, `${r.offer.handlingDays} يوم عمل`))}
-              {row(T("Evidence", "الأدلة"), (r) => <EvidencePill level={evidenceLevel(r.offer, r.offer.verification !== "NONE")} />)}
+              {grading && row(T("Evidence", "الأدلة"), (r) => <EvidencePill level={evidenceLevel(r.offer, r.offer.verification !== "NONE")} />)}
               {row(T("Score", "النقاط"), (r) => <span title={Object.entries(r.parts).map(([k, x]) => `${k}: ${x.toFixed(1)}`).join(", ")}>{r.score} / 100</span>)}
               <tr><th className="bg-slate-50" />{ranked.map((r) => <td key={r.offer.id} className="p-2"><button onClick={() => onPick(r.offer.id)} className="btn-primary w-full py-2 text-xs">{T("Choose this offer", "اختر هذا العرض")}</button></td>)}</tr>
             </tbody>

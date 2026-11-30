@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireModule } from "@/lib/modules";
 import { db } from "@/lib/db";
 import { visibleWhere, listedVariantWhere } from "@/lib/catalog";
 import { offerListed } from "@/lib/offers";
@@ -28,6 +29,7 @@ const SLOTS = [
 ] as const;
 
 export default async function BuildPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  await requireModule("pcBuilder");
   const sp = await searchParams;
   const products = await db.product.findMany({
     where: { ...visibleWhere, category: { slug: { in: SLOTS.map((s) => s.cat) } } },

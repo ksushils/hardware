@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireModule } from "@/lib/modules";
 import Link from "next/link";
 import { getI18n } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";
@@ -14,6 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function GradingPage() {
+  await requireModule("conditionGrading");
   const [{ locale }, s] = await Promise.all([getI18n(), getSettings()]);
   const ar = locale === "ar";
   const T = (en: string, a: string) => (ar ? a : en);

@@ -8,7 +8,9 @@ export const metadata = { title: "Settings" };
 
 const SECTIONS = [
   { href: "general", icon: "🏪", title: "General", desc: "Store name, legal details, TRN, contact info, logo and social links" },
-  { href: "theme", icon: "🎨", title: "Theme & homepage", desc: "Announcement bar, hero text and background video" },
+  { href: "theme", icon: "🎨", title: "Theme & homepage", desc: "Brand colours, homepage category rows, announcement bar, hero and video" },
+  { href: "modules", icon: "🧩", title: "Modules", desc: "Turn features on or off: marketplace sellers, PC builder, trade-in, grading, Care+, blog…" },
+  { href: "wording", icon: "✏️", title: "Wording", desc: "Change any storefront text in English and Arabic" },
   { href: "checkout", icon: "💳", title: "Checkout & payments", desc: "Card payments, cash on delivery, guest checkout, warranty and returns" },
   { href: "shipping", icon: "🚚", title: "Shipping & delivery", desc: "Delivery rates by emirate, free shipping thresholds, express" },
   { href: "taxes", icon: "🧾", title: "Taxes & duties", desc: "UAE VAT rate and invoice labels" },

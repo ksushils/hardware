@@ -213,7 +213,7 @@ export function normalizeConditionType(s: string): string | null {
 }
 export function normalizeWarrantyProvider(s: string): string | null {
   const k = s.toLowerCase().replace(/[^a-z]/g, "");
-  const map: Record<string, string> = { seller: "SELLER", merchant: "SELLER", shop: "SELLER", manufacturer: "MANUFACTURER", brand: "MANUFACTURER", oem: "MANUFACTURER", none: "NONE", no: "NONE", nowarranty: "NONE", karat: "KARAT", platform: "KARAT", techrevive: "KARAT" };
+  const map: Record<string, string> = { seller: "SELLER", merchant: "SELLER", shop: "SELLER", manufacturer: "MANUFACTURER", brand: "MANUFACTURER", oem: "MANUFACTURER", none: "NONE", no: "NONE", nowarranty: "NONE", karat: "KARAT", platform: "KARAT", store: "KARAT", marketplace: "KARAT" };
   return map[k] ?? null;
 }
 

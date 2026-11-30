@@ -5,6 +5,9 @@ import FormShell from "@/components/admin/store/FormShell";
 import HeroPreview from "@/components/admin/store/HeroPreview";
 import { Grid, Toggle } from "@/components/admin/store/inputs";
 import { saveTheme } from "@/app/actions/admin/settings";
+import BrandColors from "@/components/admin/store/BrandColors";
+import CategorySections from "@/components/admin/store/CategorySections";
+import { db } from "@/lib/db";
 
 export const metadata = { title: "Theme & homepage" };
 
@@ -12,6 +15,7 @@ export default async function ThemeSettings() {
   await requirePermission("settings");
   const s = await getSettings();
   const h = s.hero;
+  const categories = await db.category.findMany({ orderBy: { sortOrder: "asc" }, select: { slug: true, name: true } });
   return (
     <div>
       <PageHeader title="Theme & homepage" back="/admin/settings" actions={<a href="/" target="_blank" className="btn-a">View store ↗</a>} />
@@ -19,6 +23,13 @@ export default async function ThemeSettings() {
         <span id="theme-form" />
         <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
           <div className="space-y-5">
+            <Card title="Brand colours">
+              <BrandColors initial={s.brand} />
+            </Card>
+            <Card title="Homepage category rows">
+              <p className="mb-3 text-sm text-slate-500">Each selected category gets its own product row on the homepage, in this order.</p>
+              <CategorySections categories={categories} initial={s.home.categorySections} />
+            </Card>
             <Card title="Announcement bar">
               <Toggle name="annEnabled" label="Show announcement bar" defaultChecked={s.announcement.enabled} />
               <Grid>

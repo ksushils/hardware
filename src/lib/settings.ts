@@ -26,6 +26,7 @@ export const DEFAULT_SETTINGS = {
   // ── Feature modules. Switch vertical-specific features on per marketplace. ──
   modules: {
     conditionGrading: false, // new/renewed condition grades, evidence labels, "x% vs new", grading guide
+    express: false, // "Express next-day" listing, banner and nav link (only if you can really deliver next day)
     pcBuilder: false, // /build compatibility builder (electronics/PC parts only)
     tradeIn: false, // /trade-in estimator and Admin → Orders → Trade-ins
     carePlus: false, // paid extended-warranty add-on at product and cart
@@ -51,8 +52,8 @@ export const DEFAULT_SETTINGS = {
     highlightAr: "من بائعين موثوقين.",
     subtitle: "Compare offers from approved sellers, with delivery, warranty and return terms shown upfront.",
     subtitleAr: "قارن العروض من بائعين معتمدين، مع عرض شروط التوصيل والضمان والإرجاع بوضوح.",
-    videoUrl: "/video/hero.mp4",
-    posterUrl: "/video/hero-poster.jpg",
+    videoUrl: "", // empty = plain colour hero; set a video in Admin → Settings → Theme
+    posterUrl: "",
     overlayOpacity: 60,
   },
   tax: { rate: 5, included: true, label: "VAT" },
@@ -133,6 +134,13 @@ export const getSettings = cache(async (): Promise<StoreSettings> => {
 export async function updateSettings(patch: Partial<StoreSettings> | Record<string, unknown>) {
   const current = await getSettings();
   const next = deepMerge(current, patch);
+  await db.setting.upsert({ where: { key: "store" }, update: { value: JSON.stringify(next) }, create: { key: "store", value: JSON.stringify(next) } });
+  return next;
+}
+
+/** Replaces one top-level settings key entirely (no deep merge), e.g. so removed wording overrides really disappear. */
+export async function replaceSetting<K extends keyof StoreSettings>(key: K, value: StoreSettings[K]) {
+  const next = { ...(await getSettings()), [key]: value };
   await db.setting.upsert({ where: { key: "store" }, update: { value: JSON.stringify(next) }, create: { key: "store", value: JSON.stringify(next) } });
   return next;
 }

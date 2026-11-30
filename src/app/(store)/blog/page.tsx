@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireModule } from "@/lib/modules";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getI18n } from "@/lib/i18n";
@@ -10,6 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BlogIndex({ searchParams }: { searchParams: Promise<{ tag?: string }> }) {
+  await requireModule("blog");
   const { tag } = await searchParams;
   const { t, locale } = await getI18n();
   const posts = await db.article.findMany({ where: { published: true, publishedAt: { lte: new Date() }, ...(tag ? { tags: { contains: tag } } : {}) }, orderBy: { publishedAt: "desc" } });

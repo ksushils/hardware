@@ -3,7 +3,7 @@ import type { PrismaClient } from "@prisma/client";
 /**
  * DEMO FIXTURES: extra seller offers on existing canonical store products, so product pages show several offers.
  * Idempotent (offers are keyed by SKU). Everything here is demo data, including the one "verified" offer.
- * Needs the demo sellers from seed.ts (seller1@example.com = GPU Souq, seller2@example.com = Sharjah PC Hub).
+ * Needs the demo sellers created earlier in this pack (seller1@example.com = GPU Souq, seller2@example.com = Sharjah PC Hub).
  */
 type Offer = {
   seller: "seller1@example.com" | "seller2@example.com"; slug: string; opts: string[]; price: number; stock: number; status?: string;

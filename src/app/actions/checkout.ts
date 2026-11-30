@@ -42,6 +42,7 @@ export async function applyDiscountCode(code: string, email?: string): Promise<{
 
 export async function checkGiftCard(code: string): Promise<{ code?: string; balance?: number; error?: string }> {
   const { t } = await getI18n();
+  if (!(await getSettings()).modules.giftCards) return { error: t.checkout.errors.giftInvalid };
   const g = await db.giftCard.findUnique({ where: { code: code.trim().toUpperCase() } });
   if (!g || !g.active || g.balance <= 0 || (g.expiresAt && g.expiresAt < new Date())) return { error: t.checkout.errors.giftInvalid };
   return { code: g.code, balance: g.balance };

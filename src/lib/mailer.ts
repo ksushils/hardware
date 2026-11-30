@@ -8,7 +8,9 @@ import { getSettings } from "./settings";
  */
 export async function sendEmail(to: string, subject: string, bodyHtml: string, template: string) {
   const s = await getSettings();
-  const html = layout(s.storeName, bodyHtml, s.email);
+  const safe = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? c : "#15803d");
+  // Brand colours from settings (buttons are rendered with a placeholder colour by btn()).
+  const html = layout(s.storeName, bodyHtml, s.email, safe(s.brand.ink)).replaceAll("#15803d", safe(s.brand.primary));
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     await db.emailLog.create({ data: { to, subject, html, template, status: "LOGGED" } });
@@ -27,9 +29,9 @@ export async function sendEmail(to: string, subject: string, bodyHtml: string, t
   }
 }
 
-function layout(store: string, body: string, support: string) {
+function layout(store: string, body: string, support: string, ink = "#0b1220") {
   return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#0f172a">
-<div style="background:#0b1220;color:#fff;padding:18px 24px;border-radius:12px 12px 0 0;font-size:20px;font-weight:800">${store}</div>
+<div style="background:${ink};color:#fff;padding:18px 24px;border-radius:12px 12px 0 0;font-size:20px;font-weight:800">${store}</div>
 <div style="border:1px solid #e2e8f0;border-top:0;padding:24px;border-radius:0 0 12px 12px">${body}
 <p style="color:#64748b;font-size:12px;margin-top:24px">Questions? Reply to this email or contact ${support}.</p></div></div>`;
 }

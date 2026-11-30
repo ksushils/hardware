@@ -1,0 +1,138 @@
+{
+  "common.searchPlaceholder": {
+    "en": "Search GPUs, CPUs, SSDs, monitors...",
+    "ar": "ابحث عن كروت الشاشة، المعالجات، أقراص SSD، الشاشات..."
+  },
+  "trust.warrantySub": {
+    "en": "On renewed items (see each offer)",
+    "ar": "على المنتجات المُجددة (راجع كل عرض)"
+  },
+  "home.badge": {
+    "en": "Certified Renewed · Tested in Dubai",
+    "ar": "مُجدد ومعتمد · مُختبر في دبي"
+  },
+  "home.browseGpus": {
+    "en": "Browse GPUs",
+    "ar": "تصفح كروت الشاشة"
+  },
+  "home.trusted": {
+    "en": "Trusted by gamers, creators & businesses across the UAE",
+    "ar": "يثق بنا اللاعبون وصنّاع المحتوى والشركات في الإمارات"
+  },
+  "home.biggestSavings": {
+    "en": "🔥 Biggest savings vs new",
+    "ar": "🔥 أكبر توفير مقارنة بالجديد"
+  },
+  "home.graphicsCards": {
+    "en": "Graphics cards",
+    "ar": "كروت الشاشة"
+  },
+  "home.expressTitle": {
+    "en": "Order by 3 PM, get it tomorrow.",
+    "ar": "اطلب قبل 3 مساءً واستلم غدًا."
+  },
+  "home.expressText": {
+    "en": "Next-day delivery to all seven emirates on Express items, shipped from our Dubai warehouse.",
+    "ar": "توصيل في اليوم التالي لجميع الإمارات السبع للمنتجات السريعة، من مستودعنا في دبي."
+  },
+  "home.whatIs": {
+    "en": "What is \"Certified Renewed\"?",
+    "ar": "ما معنى \"مُجدد ومعتمد\"؟"
+  },
+  "home.whatIsText": {
+    "en": "Renewed hardware is genuine, pre-owned or open-box equipment that our technicians in Dubai have inspected, cleaned, benchmarked and graded. You get the same performance for a fraction of the price, and keep e-waste out of landfill.",
+    "ar": "القطع المُجددة هي أجهزة أصلية مستعملة أو مفتوحة العلبة، فحصها فنيونا في دبي ونظفوها واختبروا أداءها وصنفوها. تحصل على نفس الأداء بجزء من السعر، وتساهم في تقليل النفايات الإلكترونية."
+  },
+  "home.howWeGrade": {
+    "en": "How we grade",
+    "ar": "كيف نصنّف"
+  },
+  "home.promises.0.0": {
+    "en": "Condition, clearly graded",
+    "ar": "حالة مصنّفة بوضوح"
+  },
+  "home.promises.0.1": {
+    "en": "Every listing states its condition grade and what was tested, and labels what is seller-declared versus verified.",
+    "ar": "كل إعلان يذكر درجة الحالة وما تم اختباره، ويميّز بين ما صرّح به البائع وما تم التحقق منه."
+  },
+  "home.promises.1.0": {
+    "en": "Disclosed history",
+    "ar": "سجل مُفصح عنه"
+  },
+  "home.promises.1.1": {
+    "en": "Battery health, repairs and included accessories are shown on the listing wherever the seller supplies them.",
+    "ar": "تُعرض صحة البطارية والإصلاحات والملحقات المرفقة في الإعلان متى وفّرها البائع."
+  },
+  "home.promises.2.0": {
+    "en": "Honest grading",
+    "ar": "تصنيف صادق"
+  },
+  "home.promises.2.1": {
+    "en": "Excellent, Very Good or Good, with the cosmetic condition described and photos of the exact unit where provided.",
+    "ar": "ممتاز أو جيد جدًا أو جيد، مع وصف الحالة الشكلية وصور للقطعة نفسها عند توفرها."
+  },
+  "home.promises.3.0": {
+    "en": "Warranty and support",
+    "ar": "ضمان ودعم"
+  },
+  "home.promises.3.1": {
+    "en": "Warranty and return terms are shown per offer, and our team helps resolve any issue between buyer and seller.",
+    "ar": "تُعرض شروط الضمان والإرجاع لكل عرض، ويساعد فريقنا في حل أي مشكلة بين المشتري والبائع."
+  },
+  "cart.emptyText": {
+    "en": "Find your next upgrade from our certified renewed range.",
+    "ar": "اكتشف ترقيتك القادمة من تشكيلتنا المُجددة المعتمدة."
+  },
+  "footer.about": {
+    "en": "The UAE's home for certified renewed and new PC hardware. Every part is tested, graded and covered by a 12-month warranty.",
+    "ar": "وجهتك في الإمارات لقطع الكمبيوتر المُجددة المعتمدة والجديدة. كل قطعة مُختبرة ومصنفة ومشمولة بضمان 12 شهرًا."
+  },
+  "blog.subtitle": {
+    "en": "Buying guides, build ideas and hardware news from our Dubai test lab.",
+    "ar": "أدلة شراء وأفكار تجميعات وأخبار من مختبرنا في دبي."
+  },
+  "help.deliveryItems.0": {
+    "en": "Standard delivery (2–4 business days) to all 7 emirates. Free on orders over AED 200, otherwise AED 15.",
+    "ar": "توصيل عادي (2–4 أيام عمل) لجميع الإمارات السبع. مجاني للطلبات فوق 200 درهم، وإلا 15 درهمًا."
+  },
+  "help.deliveryItems.1": {
+    "en": "Express next-day delivery (AED 25) on Express items ordered before 3 PM.",
+    "ar": "توصيل سريع في اليوم التالي (25 درهمًا) للمنتجات السريعة المطلوبة قبل 3 مساءً."
+  },
+  "help.deliveryItems.2": {
+    "en": "Same-day delivery in Dubai on Express items (AED 35).",
+    "ar": "توصيل في نفس اليوم داخل دبي للمنتجات السريعة (35 درهمًا)."
+  },
+  "help.warrantyItems.0": {
+    "en": "Every renewed product includes a 12-month {store} warranty. New products carry the manufacturer warranty.",
+    "ar": "تشمل كل المنتجات المُجددة ضمان {store} لمدة 12 شهرًا، والجديدة تحمل ضمان الشركة المصنعة."
+  },
+  "help.warrantyItems.1": {
+    "en": "Add {store} Care+ to extend coverage to 24 months, with express replacement.",
+    "ar": "أضف {store} كير+ لتمديد الضمان إلى 24 شهرًا مع استبدال سريع."
+  },
+  "help.faqs.0.0": {
+    "en": "What does “Certified Renewed” mean?",
+    "ar": "ما معنى \"مُجدد ومعتمد\"؟"
+  },
+  "help.faqs.0.1": {
+    "en": "Pre-owned or open-box hardware that has been inspected, cleaned, stress-tested and graded by our technicians in Dubai. Renewed items perform like new.",
+    "ar": "أجهزة مستعملة أو مفتوحة العلبة تم فحصها وتنظيفها واختبارها وتصنيفها من قبل فنيينا في دبي. تعمل كالجديدة."
+  },
+  "help.faqs.1.0": {
+    "en": "What do the condition grades mean?",
+    "ar": "ماذا تعني تصنيفات الحالة؟"
+  },
+  "help.faqs.1.1": {
+    "en": "Excellent: like new, no visible marks. Very Good: light marks that are invisible once installed. Good: visible cosmetic wear and fully functional. Brand New: sealed retail box.",
+    "ar": "ممتاز: كالجديد بدون خدوش. جيد جدًا: خدوش خفيفة لا تظهر بعد التركيب. جيد: آثار استخدام ظاهرة ويعمل بالكامل. جديد: علبة مغلقة."
+  },
+  "help.faqs.4.0": {
+    "en": "Are GPUs ex-mining?",
+    "ar": "هل كروت الشاشة مستخدمة في التعدين؟"
+  },
+  "help.faqs.4.1": {
+    "en": "No. We screen every supplier and reject cards with signs of mining use.",
+    "ar": "لا. نفحص كل مورد ونرفض أي كرت تظهر عليه علامات التعدين."
+  }
+}

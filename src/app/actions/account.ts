@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { moduleOn } from "@/lib/modules";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -139,6 +140,7 @@ export async function requestReturn(_: FormState, formData: FormData): Promise<F
 export async function askQuestion(_: FormState, formData: FormData): Promise<FormState> {
   const { locale } = await getI18n();
   const ar = locale === "ar";
+  if (!(await moduleOn("questions"))) return { error: "Not available" };
   if (!(await limitByIp("question", 6, 3600))) return { error: ar ? "محاولات كثيرة." : "Too many attempts. Please try again later." };
   const productId = String(formData.get("productId") || "");
   const name = String(formData.get("name") || "").trim().slice(0, 60);
@@ -153,6 +155,7 @@ export async function askQuestion(_: FormState, formData: FormData): Promise<For
 export async function submitTradeIn(_: FormState, formData: FormData): Promise<FormState> {
   const { locale } = await getI18n();
   const ar = locale === "ar";
+  if (!(await moduleOn("tradeIn"))) return { error: "Not available" };
   if (!(await limitByIp("tradein", 5, 3600))) return { error: ar ? "محاولات كثيرة." : "Too many requests. Please try again later." };
   const f = (k: string) => String(formData.get(k) || "").trim();
   if (!f("name") || !z.string().email().safeParse(f("email")).success || !/^(\+971|0)?5\d{8}$/.test(f("phone")) || !f("model")) return { error: ar ? "يرجى إدخال بيانات صحيحة." : "Please enter valid details (UAE mobile number)." };

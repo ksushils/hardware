@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireMarketplace } from "@/lib/modules";
 import { getSellerForUser } from "@/lib/sellerAuth";
 import { db } from "@/lib/db";
 import SellerNav from "@/components/marketplace/SellerNav";
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: { default: "Seller portal", template: "%s · Seller portal" }, robots: { index: false } };
 
 export default async function SellerLayout({ children }: { children: React.ReactNode }) {
+  await requireMarketplace();
   const { seller } = await getSellerForUser();
   const approved = seller?.status === "APPROVED";
   const unread = approved ? await db.sellerMessage.count({ where: { sellerId: seller!.id, readAt: null } }) : 0;

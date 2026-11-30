@@ -152,7 +152,7 @@ export default async function ProductPage({ params }: Props) {
               batteryRelevant={product.category.slug === "laptops" || offers.some((v) => v.batteryHealth != null)}
             />
           </div>
-          <div className="mt-3"><CompareToggle slug={product.slug} /></div>
+          {s.modules.compare && <div className="mt-3"><CompareToggle slug={product.slug} /></div>}
         </div>
       </div>
 
@@ -172,7 +172,7 @@ export default async function ProductPage({ params }: Props) {
               </table>
             </>
           )}
-          <Questions productId={product.id} questions={questions.map((q) => ({ id: q.id, name: q.name, question: q.question, answer: q.answer }))} />
+          {s.modules.questions && <Questions productId={product.id} questions={questions.map((q) => ({ id: q.id, name: q.name, question: q.question, answer: q.answer }))} />}
         </section>
         <section id="reviews">
           <h2 className="text-xl font-bold">{t.product.reviews}</h2>

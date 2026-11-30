@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireModule } from "@/lib/modules";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -23,6 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ArticlePage({ params }: Props) {
+  await requireModule("blog");
   const { handle } = await params;
   const [{ t, locale }, s] = await Promise.all([getI18n(), getSettings()]);
   const a = await load(handle);

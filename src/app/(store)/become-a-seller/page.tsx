@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireMarketplace } from "@/lib/modules";
 import Link from "next/link";
 import { getI18n } from "@/lib/i18n";
 import { getSettings } from "@/lib/settings";
@@ -6,16 +7,17 @@ import { getSellerForUser } from "@/lib/sellerAuth";
 import { db } from "@/lib/db";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { locale } = await getI18n();
+  const { locale, store } = await getI18n();
   return {
-    title: locale === "ar" ? "بِع على تك ريفايف — سوق قطع الكمبيوتر في الإمارات" : "Sell on TechRevive: the UAE's PC hardware marketplace",
+    title: locale === "ar" ? `بِع على ${store} — سوق متعدد البائعين في الإمارات` : `Sell on ${store}: a UAE multi-seller marketplace`,
     description: locale === "ar" ? "افتح متجرك واعرض قطع الكمبيوتر الجديدة والمُجددة لآلاف المشترين في الإمارات." : "Open your shop and reach thousands of PC buyers across the UAE. Free to join, pay commission only when you sell.",
     alternates: { canonical: "/become-a-seller" },
   };
 }
 
 export default async function BecomeSeller() {
-  const { locale } = await getI18n();
+  await requireMarketplace();
+  const { locale, store } = await getI18n();
   const ar = locale === "ar";
   const [s, { user, seller }, sellerCount] = await Promise.all([getSettings(), getSellerForUser(), db.seller.count({ where: { status: "APPROVED" } })]);
   const m = s.marketplace;
@@ -40,7 +42,7 @@ export default async function BecomeSeller() {
     <div>
       <section className="bg-gradient-to-br from-violet-950 via-ink-900 to-brand-700 text-white">
         <div className="container-x py-16 md:py-24">
-          <p className="inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">🏪 {ar ? "سوق تك ريفايف" : "TechRevive Marketplace"}</p>
+          <p className="inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">🏪 {ar ? `سوق ${store}` : `${store} Marketplace`}</p>
           <h1 className="mt-4 max-w-3xl text-4xl font-black leading-tight md:text-6xl">{ar ? "بِع قطع الكمبيوتر لعملاء في كل الإمارات" : "Sell PC hardware to buyers across the UAE"}</h1>
           <p className="mt-4 max-w-xl text-lg text-slate-300">{ar ? "انضم إلى البائعين الموثوقين وابدأ البيع خلال أيام." : `Join ${sellerCount || "our"} trusted sellers and start selling within days.`}</p>
           <Link href={cta.href} className="btn mt-8 bg-brand-600 text-white hover:bg-brand-500">{cta.label}</Link>

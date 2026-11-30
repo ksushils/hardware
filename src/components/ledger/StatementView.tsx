@@ -8,7 +8,7 @@ import { money } from "./bits";
 type Statement = NonNullable<Awaited<ReturnType<typeof sellerStatement>>>;
 const KIND_LABEL: Record<string, string> = { SALE: "Sale", REFUND: "Refund", PAYOUT: "Payout", ADJUSTMENT: "Adjustment", REVERSAL: "Correction" };
 
-/** Monthly seller statement. Shared by the seller portal and the admin view; amounts are what TechRevive owes the seller. */
+/** Monthly seller statement. Shared by the seller portal and the admin view; amounts are what the marketplace owes the seller. */
 export default function StatementView({ st, storeName, legalName, basePath, csvHref, trn }: { st: Statement; storeName: string; legalName: string; basePath: string; csvHref: string; trn?: string }) {
   const t = st.totals;
   return (

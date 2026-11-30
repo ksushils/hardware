@@ -1,6 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
+import { getSettings } from "./settings";
 import { isAvailable } from "./inventory";
 import { offerListed, type OfferLike } from "./offers";
 
@@ -161,11 +162,12 @@ export async function searchWithFacets(query: ProductQuery): Promise<{ products:
       .sort((a, b) => (name.toLowerCase() === "condition" ? condOrder.indexOf(a.value) - condOrder.indexOf(b.value) : a.value.localeCompare(b.value, undefined, { numeric: true })));
     return { name, nameAr, values };
   }).filter((o) => o.values.length > 1 || (o.values.length === 1 && o.name.toLowerCase() === "condition"));
+  const storeName = (await getSettings()).storeName;
   const sellerMap = new Map<string, { slug: string; name: string; count: number }>();
   applyFilters(base, query, "sellers").forEach((p) => {
     for (const v of new Map(p.variants.map((x) => [sellerKey(x), x])).values()) {
       const k = sellerKey(v);
-      const e = sellerMap.get(k) ?? { slug: k, name: v.seller?.shopName ?? "TechRevive", count: 0 };
+      const e = sellerMap.get(k) ?? { slug: k, name: v.seller?.shopName ?? storeName, count: 0 };
       e.count++;
       sellerMap.set(k, e);
     }

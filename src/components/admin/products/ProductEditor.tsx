@@ -39,7 +39,7 @@ function regenerate(options: Option[], variants: VariantInput[]): VariantInput[]
   });
 }
 
-export default function ProductEditor({ initial, categories, collections, smartCollections = [], storeHost = "techrevive.ae" }: Props) {
+export default function ProductEditor({ initial, categories, collections, smartCollections = [], storeHost = "" }: Props) {
   const router = useRouter();
   const [p, setP] = useState<ProductInput>(initial);
   const [options, setOptions] = useState<Option[]>(initial.options);
@@ -243,9 +243,9 @@ export default function ProductEditor({ initial, categories, collections, smartC
                                 {kind === "select-condition" ? (
                                   <select className={cell(key)} value={(v[key] as string) ?? ""} onChange={(e) => setVariant(i, { [key]: e.target.value })}><option value="">(derive from option)</option><option value="NEW">Brand new</option><option value="OPEN_BOX">Open box</option><option value="REFURBISHED">Refurbished</option><option value="USED">Used</option><option value="PARTS">Parts only</option></select>
                                 ) : kind === "select-warranty" ? (
-                                  <select className={cell(key)} value={(v[key] as string) ?? ""} onChange={(e) => setVariant(i, { [key]: e.target.value })}><option value="">(store default)</option><option value="KARAT">TechRevive warranty</option><option value="MANUFACTURER">Manufacturer warranty</option><option value="NONE">No warranty</option></select>
+                                  <select className={cell(key)} value={(v[key] as string) ?? ""} onChange={(e) => setVariant(i, { [key]: e.target.value })}><option value="">(store default)</option><option value="KARAT">Store warranty</option><option value="MANUFACTURER">Manufacturer warranty</option><option value="NONE">No warranty</option></select>
                                 ) : kind === "select-verification" ? (
-                                  <select className={cell(key)} value={(v[key] as string) ?? "NONE"} onChange={(e) => setVariant(i, { [key]: e.target.value })}><option value="NONE">None</option><option value="SELLER_DECLARED">Declared by store</option><option value="PLATFORM_VERIFIED">Verified by TechRevive</option></select>
+                                  <select className={cell(key)} value={(v[key] as string) ?? "NONE"} onChange={(e) => setVariant(i, { [key]: e.target.value })}><option value="NONE">None</option><option value="SELLER_DECLARED">Declared by store</option><option value="PLATFORM_VERIFIED">Verified by the store</option></select>
                                 ) : (
                                   <input type={kind} className={cell(key)} value={(v[key] as string | number | null) ?? ""} onChange={(e) => setVariant(i, { [key]: e.target.value })} />
                                 )}

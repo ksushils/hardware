@@ -1,4 +1,5 @@
 "use client";
+import { useSite } from "@/components/I18nProvider";
 import { useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import { useFormAction } from "@/hooks/useFormAction";
@@ -17,6 +18,7 @@ type VariantHit = Omit<DraftLine, "quantity" | "warranty">;
 type CustomerHit = { id: string; name: string; email: string; phone: string; address: { fullName: string; phone: string; emirate: string; area: string; street: string; building: string } | null };
 
 export default function DraftForm({ initial, rates, cfg }: { initial: DraftInitial; rates: Rate[]; cfg: PricingConfig }) {
+  const carePlus = useSite().modules.carePlus;
   const { state, pending, formProps } = useFormAction(saveDraft);
   const [d, setD] = useState<DraftInitial>(initial);
   const [vq, setVq] = useState("");
@@ -93,10 +95,10 @@ export default function DraftForm({ initial, rates, cfg }: { initial: DraftIniti
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{l.name}</p>
                     <p className="text-xs text-slate-500">{l.variantTitle} · {aed(l.price)}{l.tracked && l.quantity > l.stock && <span className="text-red-600"> · only {l.stock} in stock</span>}</p>
-                    <label className="mt-1 flex items-center gap-1.5 text-xs">
+                    {carePlus && <label className="mt-1 flex items-center gap-1.5 text-xs">
                       <input type="checkbox" checked={l.warranty} onChange={(e) => set("lines", d.lines.map((x, i) => (i === idx ? { ...x, warranty: e.target.checked } : x)))} className="accent-slate-900" />
                       Care+ warranty (+{aed(warrantyPrice(l.price, cfg))}/unit)
-                    </label>
+                    </label>}
                   </div>
                   <input type="number" min={1} value={l.quantity} onChange={(e) => set("lines", d.lines.map((x, i) => (i === idx ? { ...x, quantity: Math.max(1, Number(e.target.value) || 1) } : x)))} className="in-a w-20" />
                   <span className="w-24 text-end font-medium">{aed((l.price + (l.warranty ? warrantyPrice(l.price, cfg) : 0)) * l.quantity)}</span>

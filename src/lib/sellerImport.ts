@@ -540,7 +540,7 @@ export async function templateCsv() {
 
 export async function templateXlsx(): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "TechRevive Seller Centre";
+  wb.creator = "Seller Centre";
   const ws = wb.addWorksheet("Offers", { views: [{ state: "frozen", ySplit: 1 }] });
   ws.columns = FIELD_KEYS.map((k) => ({ header: k, key: k, width: Math.max(14, k.length + 2) }));
   ws.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };

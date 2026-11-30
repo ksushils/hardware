@@ -17,12 +17,41 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate
+      - name: Schema changes must ship with a migration
+        run: |
+          npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url "file:./ci-shadow.db" --exit-code \
+            || { echo "::error::prisma/schema.prisma changed without a migration. Run: npm run db:migrate -- --name <change>"; exit 1; }
       - run: npx tsc --noEmit
       - run: npm test
       - name: Build
         run: |
-          npx prisma db push --skip-generate
+          npx prisma migrate deploy
           npx next build
       - name: Dependency audit (high and critical only)
         run: npm audit --audit-level=high --omit=dev
         continue-on-error: true
+
+  # Every starter pack must install cleanly on a fresh database built from the committed migrations.
+  starter-packs:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pack: [empty, general, electronics]
+    env:
+      DATABASE_URL: file:./pack-${{ matrix.pack }}.db
+      SEED_PACK: ${{ matrix.pack }}
+      ADMIN_EMAIL: admin@example.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npx tsx scripts/apply-ledger-triggers.ts
+      - run: npx tsx prisma/seed.ts
+      - run: npx tsx scripts/verify-seed.ts

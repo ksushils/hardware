@@ -76,6 +76,7 @@ export async function saveDraft(_: State, fd: FormData): Promise<State> {
   const p = parsed.data;
   const s = await getSettings();
   const cfg = pricingConfig(s);
+  const carePlusOn = s.modules.carePlus;
 
   const variants = await db.variant.findMany({ where: { id: { in: p.lines.map((l) => l.variantId) } }, include: { product: true } });
   const items = p.lines.flatMap((l) => {
@@ -83,8 +84,8 @@ export async function saveDraft(_: State, fd: FormData): Promise<State> {
     if (!v) return [];
     return [{
       variantId: v.id, productId: v.productId, name: `${v.product.brand} ${v.product.name}`, variantTitle: v.title === "Default Title" ? "" : v.title,
-      sku: v.sku, image: v.image || v.product.image, price: v.price, cost: v.cost, quantity: l.quantity, warranty: l.warranty,
-      warrantyPrice: l.warranty ? warrantyPrice(v.price, cfg) : 0,
+      sku: v.sku, image: v.image || v.product.image, price: v.price, cost: v.cost, quantity: l.quantity, warranty: l.warranty && carePlusOn,
+      warrantyPrice: l.warranty && carePlusOn ? warrantyPrice(v.price, cfg) : 0,
     }];
   });
   if (!items.length) return { error: "Selected products no longer exist." };

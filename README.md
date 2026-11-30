@@ -1,25 +1,50 @@
-# TechRevive UAE: Marketplace for PC Hardware
+# Marketplace Core
 
-A complete, bilingual (English / Arabic RTL) e-commerce marketplace for **certified renewed and new PC hardware in the UAE**. It's inspired by revibe.me, has a Shopify-style admin and Webkul-style multi-vendor selling.
+One codebase for many marketplaces. Each marketplace (a **site**) runs this same code with its own database, domain,
+brand, colours, modules and wording. Improvements are made once here and reach every site on its next deploy.
+The first marketplace built on it is **TechRevive** (certified renewed and new PC hardware in the UAE), now available
+as the `electronics` starter pack.
 
-**Stack:** Next.js 15 (App Router, Server Actions) · TypeScript · Tailwind · Prisma (SQLite dev → Postgres prod) · Stripe · ExcelJS
+Bilingual (English / Arabic RTL), Shopify-style admin, Webkul-style multi-seller marketplace.
 
-## Quick start
+**Stack:** Next.js 15 (App Router, Server Actions) · TypeScript · Tailwind · Prisma (SQLite, versioned migrations) · Stripe · ExcelJS · Vitest
+
+| I want to… | Read |
+|---|---|
+| Launch a new marketplace | [docs/new-marketplace.md](docs/new-marketplace.md) |
+| Understand what a site is made of | [sites/README.md](sites/README.md) |
+| Change the database schema safely | [docs/migrations.md](docs/migrations.md) |
+| See what's ready for launch | [docs/launch-readiness.md](docs/launch-readiness.md) |
+
+**Rules:** never change code for one marketplace; brand, wording and content live in each site's database (Admin →
+Settings); vertical features are modules switched on per site; schema changes always ship with a migration.
+
+## Quick start (local)
 
 ```bash
 npm install
-cp .env.example .env        # set AUTH_SECRET
-npm run setup               # create DB + seed demo data
-npm run dev                 # http://localhost:3000
+cp .env.example .env                    # set AUTH_SECRET
+SEED_PACK=general npm run setup         # migrations + demo shop (packs: empty | general | electronics)
+npm run dev                             # http://localhost:3000
 ```
+
+Starter packs:
+- `empty`: no demo data. Use it for real launches.
+- `general`: a small neutral demo shop.
+- `electronics`: the full TechRevive demo, with these logins:
 
 | Role | Login | Where |
 |---|---|---|
-| Store owner (all permissions) | `admin@techrevive.ae` / `admin12345` | `/admin` |
+| Store owner (all permissions) | `admin@techrevive.ae` / `admin12345` (or your `ADMIN_EMAIL`) | `/admin` |
 | Staff (orders + products only) | `staff@techrevive.ae` / `staff12345` | `/admin` |
 | Marketplace seller | `seller1@example.com` / `seller12345` | `/seller` |
 
-Demo codes: `WELCOME10`, `UAE50`, `BUILD75`, `FREESHIP` · gift card `GIFT-DEMO-0100` · demo card `4242 4242 4242 4242` (decline: `4000 0000 0000 0002`).
+Electronics demo codes: `WELCOME10`, `UAE50`, `BUILD75`, `FREESHIP` · gift card `GIFT-DEMO-0100` · demo card `4242 4242 4242 4242` (decline: `4000 0000 0000 0002`).
+
+## Feature modules (Admin → Settings, per site)
+`conditionGrading` (renewed/used grades, evidence labels, "x% vs new", grading guide) · `pcBuilder` · `tradeIn` · `carePlus`
+(extended-warranty add-on) · `compare` · `blog` · `giftCards` · `questions`. The multi-seller marketplace is switched with
+`marketplace.enabled`.
 
 ## Storefront
 - **Arabic and English** with full RTL layout and an Arabic font. Switch with `?lang=ar` or the header toggle. Products, categories, collections, pages, blog and settings all have Arabic fields.
@@ -87,16 +112,19 @@ Demo codes: `WELCOME10`, `UAE50`, `BUILD75`, `FREESHIP` · gift card `GIFT-DEMO-
 6. **Not yet integrated:** Tabby/Tamara BNPL (needs merchant accounts; messaging is in place) and automatic seller payouts (Stripe Connect).
 7. **Legal:** have Terms, Privacy and the seller terms reviewed (UAE PDPL, consumer protection).
 
-## Deploying to a VPS (alongside other sites)
-The `deploy/` folder has a one-command installer for Ubuntu/Debian:
-- Node 22 and PM2 (skipped if already installed).
-- The app runs on `127.0.0.1:3100`.
-- The database and uploads live in `/var/www/techrevive-data`, so updates never touch them.
-- An nginx site plus HTTPS via certbot.
+## Deploying (one or many marketplaces per server)
+`deploy/deploy.sh` installs or updates **one site**, named by `SITE`. Several sites can share a server: each gets
+`/var/www/<SITE>` (code), `/var/www/<SITE>-data` (database, uploads, private files, `.env`), its own port, PM2 process,
+nginx site, HTTPS certificate and cron line.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ksushils/hardware/claude/stoic-goodall-x035q0/deploy/deploy.sh -o deploy.sh   # or copy it over
-DOMAIN=shop.yourdomain.ae bash deploy.sh
+# check the server, then launch a new marketplace
+SITE=homeware DOMAIN=shop.example.com SEED_PACK=empty bash deploy/new-site.sh
+SITE=homeware DOMAIN=shop.example.com SEED_PACK=empty bash deploy.sh
+# update an existing marketplace (pulls the latest core, applies migrations, rebuilds, restarts that site only)
+SITE=homeware bash /var/www/homeware/deploy/deploy.sh
 ```
 
-Re-run `bash /var/www/techrevive/deploy/deploy.sh` to update. If port 3100 is taken, set `PORT=...`. The repo is private, so the VPS needs a GitHub deploy key, or set `REPO=https://<token>@github.com/ksushils/hardware.git`.
+It deploys the `marketplace-core` branch by default (`BRANCH=` to change). The repo is private, so the server needs a
+GitHub deploy key, or set `REPO=https://<token>@github.com/ksushils/hardware.git`. Full guide:
+[docs/new-marketplace.md](docs/new-marketplace.md).

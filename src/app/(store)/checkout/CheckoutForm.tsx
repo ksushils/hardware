@@ -18,7 +18,7 @@ export default function CheckoutForm({ user, addresses, items, stripe, cfg, chec
   checkoutCfg: { cardEnabled: boolean; codEnabled: boolean; codMax: number; orderNotes: boolean; marketingOptIn: boolean; bnpl: boolean };
   rates: Rate[]; automatic: Applied | null; storeName: string; sellers: SellerShipInfo[]; carrier: CarrierWindow;
 }) {
-  const { t, locale } = useI18n();
+  const { t, locale, site } = useI18n();
   const { state, pending, formProps } = useFormAction(placeOrder);
   const [paymentMethod, setPayment] = useState(checkoutCfg.cardEnabled ? "CARD" : "COD");
   const [discount, setDiscount] = useState<Applied | null>(automatic);
@@ -195,14 +195,14 @@ export default function CheckoutForm({ user, addresses, items, stripe, cfg, chec
         </div>
         {discount?.code && <input type="hidden" name="discountCode" value={discount.code} />}
         {codeMsg && <p className={`text-xs ${discount?.code ? "text-brand-700" : "text-red-600"}`}>{codeMsg}</p>}
-        <details className="text-sm">
+        {site.modules.giftCards && <details className="text-sm">
           <summary className="cursor-pointer text-slate-600">🎁 {t.checkout.giftCard}</summary>
           <div className="mt-2 flex gap-2">
             <input value={giftInput} onChange={(e) => setGiftInput(e.target.value.toUpperCase())} placeholder={t.checkout.giftCardCode} aria-label={t.checkout.giftCardCode} className="input py-2" />
             <button type="button" onClick={applyGift} disabled={!giftInput || checking} className="btn-outline py-2">{t.common.apply}</button>
           </div>
           {giftMsg && <p className={`mt-1 text-xs ${gift ? "text-brand-700" : "text-red-600"}`}>{giftMsg}</p>}
-        </details>
+        </details>}
         {gift && <input type="hidden" name="giftCardCode" value={gift.code} />}
         <div className="space-y-2 border-t pt-3 text-sm">
           <Row l={t.cart.subtotal} r={aed(totals.subtotal, locale)} />

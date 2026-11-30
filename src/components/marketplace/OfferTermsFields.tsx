@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useSite } from "@/components/I18nProvider";
 import { CONDITION_TYPES, CONDITION_TYPE_LABEL } from "@/lib/offers";
 
 import { type OfferTermsInitial } from "@/lib/offerTermsInitial";
@@ -12,9 +13,13 @@ export type { OfferTermsInitial };
 export default function OfferTermsFields({ initial, minReturnDays }: { initial: OfferTermsInitial; minReturnDays: number }) {
   const [photos, setPhotos] = useState(initial.photos);
   const [type, setType] = useState(initial.conditionType);
+  // Without the condition-grading module, offers are simply "new" and the condition/evidence/unit-photo fields are hidden.
+  const grading = useSite().modules.conditionGrading;
   return (
     <div className="space-y-5">
       <input type="hidden" name="photos" value={JSON.stringify(photos)} />
+      {!grading && <><input type="hidden" name="conditionType" value="NEW" /><input type="hidden" name="declare" value="on" /></>}
+      {grading && <>
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <h2 className="text-sm font-semibold">Condition & evidence</h2>
         <p className="mb-3 text-xs text-slate-500">Be accurate: buyers see exactly what you enter, labelled “Seller-declared”. Only the marketplace team can mark evidence as verified. Leave a field empty if you can&apos;t supply it. It will show as “Not supplied”.</p>
@@ -34,7 +39,7 @@ export default function OfferTermsFields({ initial, minReturnDays }: { initial: 
         </div>
         <label className="mt-3 flex items-start gap-2 rounded-lg bg-slate-50 p-3 text-sm">
           <input type="checkbox" name="declare" defaultChecked={initial.declared} className="mt-0.5" />
-          <span>I declare that the condition and test details above are accurate for the unit(s) I am selling. {initial.verification === "PLATFORM_VERIFIED" && <b className="text-emerald-700">(Currently verified by TechRevive. Changing these details removes the verification.)</b>}</span>
+          <span>I declare that the condition and test details above are accurate for the unit(s) I am selling. {initial.verification === "PLATFORM_VERIFIED" && <b className="text-emerald-700">(Currently verified by the marketplace. Changing these details removes the verification.)</b>}</span>
         </label>
       </section>
 
@@ -52,6 +57,7 @@ export default function OfferTermsFields({ initial, minReturnDays }: { initial: 
         </div>
         <input type="file" name="newPhotos" accept="image/*" multiple className="mt-3 text-sm" />
       </section>
+      </>}
 
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <h2 className="mb-1 text-sm font-semibold">Warranty, returns & dispatch</h2>

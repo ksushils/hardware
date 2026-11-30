@@ -61,13 +61,20 @@ export default async function CheckoutSettings() {
             </Field>
           </Grid>
         </Card>
-        <Card title="Warranty, Care+ and returns">
+        <Card title={s.modules.carePlus ? "Warranty, Care+ and returns" : "Warranty and returns"}>
           <Grid>
             <Field label="Standard warranty (months)"><input name="warrantyMonths" type="number" min={0} defaultValue={s.warranty.months} className="in-a" /></Field>
             <Field label="Return window (days)"><input name="returnsDays" type="number" min={0} defaultValue={s.returnsDays} className="in-a" /></Field>
-            <Field label="Care+ price (% of item price)"><input name="carePlusPercent" type="number" step="0.1" min={0} defaultValue={s.warranty.carePlusPercent} className="in-a" /></Field>
-            <Field label="Care+ minimum price (AED)"><input name="carePlusMin" type="number" min={0} defaultValue={s.warranty.carePlusMin} className="in-a" /></Field>
-            <Field label="Care+ total coverage (months)"><input name="carePlusMonths" type="number" min={0} defaultValue={s.warranty.carePlusMonths} className="in-a" /></Field>
+            {s.modules.carePlus ? <>
+              <Field label="Care+ price (% of item price)"><input name="carePlusPercent" type="number" step="0.1" min={0} defaultValue={s.warranty.carePlusPercent} className="in-a" /></Field>
+              <Field label="Care+ minimum price (AED)"><input name="carePlusMin" type="number" min={0} defaultValue={s.warranty.carePlusMin} className="in-a" /></Field>
+              <Field label="Care+ total coverage (months)"><input name="carePlusMonths" type="number" min={0} defaultValue={s.warranty.carePlusMonths} className="in-a" /></Field>
+            </> : <>
+              {/* Care+ module is off (Settings → Modules): keep the stored values unchanged */}
+              <input type="hidden" name="carePlusPercent" value={s.warranty.carePlusPercent} />
+              <input type="hidden" name="carePlusMin" value={s.warranty.carePlusMin} />
+              <input type="hidden" name="carePlusMonths" value={s.warranty.carePlusMonths} />
+            </>}
           </Grid>
         </Card>
       </FormShell>
