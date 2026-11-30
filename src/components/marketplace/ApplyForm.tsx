@@ -41,7 +41,13 @@ export default function ApplyForm({ email, phone, terms }: { email: string; phon
           <label><span className="label">{L("Business address", "عنوان النشاط")}</span><input name="address" required className="input" /></label>
           <label><span className="label">{L("Trade licence number", "رقم الرخصة التجارية")}</span><input name="tradeLicenseNo" required className="input" /></label>
           <label><span className="label">{L("Licence expiry date", "تاريخ انتهاء الرخصة")}</span><input name="tradeLicenseExpiry" type="date" required className="input" /></label>
-          <label><span className="label">{L("VAT TRN (15 digits, if registered)", "رقم التسجيل الضريبي (إن وجد)")}</span><input name="trn" inputMode="numeric" maxLength={15} className="input" /></label>
+          <label><span className="label">{L("Registered for UAE VAT?", "هل أنت مسجل في ضريبة القيمة المضافة؟")}</span>
+            <select name="vatRegistered" defaultValue="no" className="input"><option value="no">{L("No", "لا")}</option><option value="yes">{L("Yes", "نعم")}</option></select>
+          </label>
+          <label><span className="label">{L("VAT TRN (15 digits — required if registered)", "رقم التسجيل الضريبي (15 رقمًا — مطلوب إذا كنت مسجلاً)")}</span><input name="trn" inputMode="numeric" maxLength={15} className="input" /></label>
+          <label><span className="label">{L("Is your business based in the UAE?", "هل نشاطك التجاري مقره في الإمارات؟")}</span>
+            <select name="resident" defaultValue="yes" className="input"><option value="yes">{L("Yes, UAE-based", "نعم، داخل الإمارات")}</option><option value="no">{L("No, based outside the UAE", "لا، خارج الإمارات")}</option></select>
+          </label>
           <label><span className="label">{L("Trade licence copy (PDF or image)", "نسخة الرخصة التجارية (PDF أو صورة)")}</span><input name="tradeLicense" type="file" accept="application/pdf,image/*" className="input py-2" /></label>
         </div>
       </section>

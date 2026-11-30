@@ -17,6 +17,8 @@ const SECTIONS = [
   { href: "languages", icon: "🌐", title: "Languages", desc: "English and Arabic storefront" },
   { href: "notifications", icon: "✉️", title: "Notifications", desc: "Customer and staff emails, email log" },
   { href: "staff", icon: "👥", title: "Staff & permissions", desc: "Who can access the admin and what they can do", perm: "staff" as const },
+  { href: "security", icon: "🔐", title: "Security", desc: "Two-factor sign-in for staff and sellers" },
+  { href: "payouts", icon: "🏦", title: "Payouts & seller compliance", desc: "Payout schedule, reserves, bank-change cooldown, licence reminders" },
   { href: "activity", icon: "🕘", title: "Activity log", desc: "Every change made in the admin" },
 ];
 

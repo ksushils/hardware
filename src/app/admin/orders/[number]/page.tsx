@@ -8,6 +8,7 @@ import { aed, EMIRATES, csv } from "@/lib/format";
 import { Badge, Card, Field, PageHeader, StatusBadge } from "@/components/admin/ui";
 import { ConfirmButton, SubmitButton } from "@/components/admin/client";
 import { Banner, type SP } from "@/components/admin/sales/queries";
+import { TaxDocumentsCard } from "@/components/admin/TaxDocumentsCard";
 import {
   addOrderComment, archiveOrder, cancelOrder, fulfillOrder, markDelivered, markPaid, refundOrder, resendConfirmation,
   updateOrderAddress, updateOrderNote, updateOrderTags, updateTracking,
@@ -41,7 +42,7 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
         title={<span className="flex flex-wrap items-center gap-2">{order.number}<StatusBadge status={order.paymentStatus} /><StatusBadge status={order.fulfillmentStatus} />{order.status !== "OPEN" && <StatusBadge status={order.status} />}</span>}
         subtitle={`${order.createdAt.toLocaleString("en-AE", { dateStyle: "long", timeStyle: "short" })} · ${order.source === "ADMIN" ? "Created by staff" : "Online store"}${order.locale === "ar" ? " · Arabic" : ""}`}
         actions={<>
-          <Link href={`/admin/orders/${order.number}/invoice`} className="btn-a">Print invoice</Link>
+          <Link href={`/admin/orders/${order.number}/invoice`} className="btn-a">Invoices</Link>
           <Link href={`/admin/orders/${order.number}/packing-slip`} className="btn-a">Packing slip</Link>
           <form action={resendConfirmation}>{hidden}<SubmitButton className="btn-a" pendingText="Sending…">Resend confirmation</SubmitButton></form>
           {order.status === "OPEN" && <form action={archiveOrder}>{hidden}<input type="hidden" name="archive" value="1" /><SubmitButton className="btn-a">Archive</SubmitButton></form>}
@@ -154,6 +155,8 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
               </details>
             )}
           </Card>
+
+          <TaxDocumentsCard orderId={order.id} number={order.number} paid={["PAID", "PARTIALLY_REFUNDED", "REFUNDED"].includes(order.paymentStatus)} />
 
           {sellerOrders.length > 0 && (
             <Card title="Marketplace sellers">

@@ -2,7 +2,9 @@ import "server-only";
 import type { Order, OrderItem } from "@prisma/client";
 import { getSettings } from "./settings";
 import { sendEmail, btn } from "./mailer";
-import { orderUrl } from "./orderAccess";
+import { orderAccessKey, orderUrl } from "./orderAccess";
+import { siteUrl } from "./site";
+import { db } from "./db";
 import { orderEvent } from "./activity";
 import { describeShipments } from "./shipments";
 import { etaText } from "./shipmentMath";
@@ -53,9 +55,20 @@ export async function sendOrderEmail(order: Order & { items: OrderItem[] }, kind
   const html = `<h2 style="margin:0 0 8px">${subject}</h2><p>${intro[kind]}</p>${tracking}
 <table style="width:100%;border-collapse:collapse;font-size:14px;margin:16px 0">${rows}
 <tr><td style="border-top:1px solid #e2e8f0;padding-top:8px"><b>${ar ? "الإجمالي" : "Total"}</b></td><td style="border-top:1px solid #e2e8f0;padding-top:8px;text-align:right"><b>AED ${order.total.toFixed(2)}</b></td></tr></table>
-${btn(orderUrl(order.number), ar ? "عرض الطلب" : "View order")}`;
+${await documentLinks(order, kind, ar)}${btn(orderUrl(order.number), ar ? "عرض الطلب" : "View order")}`;
   await sendEmail(order.email, subject, html, `order_${kind}`);
   await orderEvent(order.id, "email", `${kind} email sent to ${order.email}`);
   if (kind === "confirmation" && n.staffOrderAlert && n.staffEmail)
     await sendEmail(n.staffEmail, `[${s.storeName}] New order ${order.number}: AED ${order.total}`, html, "staff_new_order");
+}
+
+/** Links to the order's tax invoices (and credit notes on refund emails), signed so they open on any device. */
+async function documentLinks(order: Order, kind: Kind, ar: boolean) {
+  if (!["confirmation", "delivered", "refunded"].includes(kind)) return "";
+  const kinds = kind === "refunded" ? ["CREDIT_NOTE"] : ["SALES_INVOICE"];
+  const docs = await db.taxDocument.findMany({ where: { orderId: order.id, kind: { in: kinds } }, orderBy: { issuedAt: "asc" } }).catch(() => []);
+  if (!docs.length) return "";
+  const k = orderAccessKey(order.number);
+  const label = kind === "refunded" ? (ar ? "الإشعار الدائن" : "Credit note") : ar ? "الفاتورة" : "Invoice";
+  return `<p style="font-size:13px">${docs.map((d) => `<a href="${siteUrl()}/documents/${d.id}?k=${k}">${label} ${esc(d.number)}</a>`).join(" · ")}</p>`;
 }

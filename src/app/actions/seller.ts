@@ -1,5 +1,6 @@
 "use server";
 import { postOrderPaidSafe } from "@/lib/ledgerPosting";
+import { issueSalesInvoicesSafe } from "@/lib/taxDocuments";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -11,6 +12,7 @@ import { sendEmail, btn } from "@/lib/mailer";
 import { siteUrl } from "@/lib/site";
 import { orderEvent } from "@/lib/activity";
 import { creditSellerEarnings, sellerBalance } from "@/lib/marketplace";
+import { cancelBankChange, requestBankChange, sellerPayoutStatus } from "@/lib/payouts";
 import { slugify } from "@/lib/format";
 import { parseOfferTerms, termsChanged, termsData } from "@/lib/offerTerms";
 import { collectPhotos } from "@/lib/offerPhotos";
@@ -215,6 +217,7 @@ export async function updateSellerOrder(fd: FormData) {
       const codPaid = order.paymentMethod === "COD" && order.paymentStatus === "PENDING";
       await db.order.update({ where: { id: order.id }, data: { fulfillmentStatus: "DELIVERED", deliveredAt: new Date(), ...(codPaid ? { paymentStatus: "PAID", paidAt: new Date() } : {}) } });
       if (codPaid) await postOrderPaidSafe(order.id); // double-entry ledger: cash collected on delivery
+      if (codPaid) await issueSalesInvoicesSafe(order.id); // VAT invoice(s)
     }
     else if (all.every((x) => ["SHIPPED", "DELIVERED"].includes(x.status)) && order.fulfillmentStatus === "UNFULFILLED")
       await db.order.update({ where: { id: order.id }, data: { fulfillmentStatus: "FULFILLED", fulfilledAt: new Date() } });
@@ -231,8 +234,12 @@ export async function requestPayout(_: FormState, fd: FormData): Promise<FormSta
   const amount = Math.round(Number(fd.get("amount")) * 100) / 100;
   const bal = await sellerBalance(seller.id);
   if (!seller.iban) return { error: "Add your bank IBAN in Shop settings first." };
+  if (seller.payoutHold) return { error: `Payouts are on hold${seller.payoutHoldReason ? `: ${seller.payoutHoldReason}` : ""}. Contact us for details.` };
+  if (seller.pendingBankAt) return { error: "Your bank account change is still being confirmed. You can withdraw once it's approved." };
   if (!(amount >= s.marketplace.minPayout)) return { error: `Minimum withdrawal is AED ${s.marketplace.minPayout}.` };
-  if (amount > bal.available) return { error: `You can withdraw at most AED ${bal.available}.` };
+  // the reserve (if any) stays in the account
+  const max = Math.min(bal.available, (await sellerPayoutStatus(seller.id)).withdrawable);
+  if (amount > max) return { error: `You can withdraw at most AED ${max}.` };
   await db.payout.create({ data: { sellerId: seller.id, amount, method: "BANK_TRANSFER" } });
   if (s.notifications.staffEmail) await sendEmail(s.notifications.staffEmail, `Payout request: ${seller.shopName} AED ${amount}`, `<p>${seller.shopName} requested a payout of AED ${amount}.</p>${btn(`${siteUrl()}/admin/sellers/payouts`, "Process payouts")}`, "staff_payout_request");
   revalidatePath("/seller/payouts");
@@ -265,7 +272,7 @@ export async function updateShopSettings(_: FormState, fd: FormData): Promise<Fo
     shippingPolicy: z.string().trim().max(3000).default(""),
     bankName: z.string().trim().default(""),
     accountName: z.string().trim().default(""),
-    iban: z.string().trim().regex(/^AE\d{21}$/i, "IBAN must start with AE and be 23 characters").or(z.literal("")),
+    iban: z.string().transform((v) => v.replace(/\s/g, "").toUpperCase()).pipe(z.string().regex(/^AE\d{21}$/, "IBAN must start with AE and be 23 characters").or(z.literal(""))),
     flatShippingFee: z.coerce.number().min(0).default(0),
     vacationMessage: z.string().trim().max(300).default(""),
     vacationUntil: z.string().default(""),
@@ -289,15 +296,28 @@ export async function updateShopSettings(_: FormState, fd: FormData): Promise<Fo
     where: { id: seller.id },
     data: {
       shopName: d.shopName, email: d.email, phone: d.phone, address: d.address, about: d.about, aboutAr: d.aboutAr,
-      returnPolicy: d.returnPolicy, shippingPolicy: d.shippingPolicy, bankName: d.bankName || null, accountName: d.accountName || null,
-      iban: d.iban ? d.iban.toUpperCase() : null, flatShippingFee: d.flatShippingFee, freeShippingOver: fd.get("freeShippingOver") ? Number(fd.get("freeShippingOver")) : null,
+      returnPolicy: d.returnPolicy, shippingPolicy: d.shippingPolicy, flatShippingFee: d.flatShippingFee, freeShippingOver: fd.get("freeShippingOver") ? Number(fd.get("freeShippingOver")) : null,
       vacationMode: fd.get("vacationMode") === "on", vacationMessage: d.vacationMessage || null, vacationUntil: d.vacationUntil ? new Date(d.vacationUntil) : null,
       logoUrl, bannerUrl, social: JSON.stringify(social),
     },
   });
+  // bank details go through the change controls (confirmation email + cooldown + staff approval)
+  const bank = seller.pendingBankAt && (d.iban === (seller.pendingIban ?? "") || d.iban === (seller.iban ?? ""))
+    ? { status: "unchanged" as const } // the form shows the current IBAN while a change is pending
+    : await requestBankChange(seller.id, { bankName: d.bankName, accountName: d.accountName, iban: d.iban });
   revalidatePath("/seller/settings");
+  revalidatePath("/seller/payouts");
   revalidatePath(`/sellers/${seller.slug}`);
+  if ("error" in bank) return { error: bank.error };
+  if (bank.status === "pending") return { ok: "Shop settings saved. We emailed you a link to confirm the new bank account — payouts pause until it's confirmed and reviewed." };
   return { ok: "Shop settings saved." };
+}
+
+export async function cancelMyBankChange() {
+  const { seller } = await requireSeller();
+  await cancelBankChange(seller.id);
+  revalidatePath("/seller/settings");
+  revalidatePath("/seller/payouts");
 }
 
 export async function markMessageRead(fd: FormData) {

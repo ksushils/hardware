@@ -27,7 +27,32 @@ export async function destroySession() {
   (await cookies()).delete(COOKIE);
 }
 
-export type SessionUser = { id: string; email: string; name: string; phone: string | null; role: string; permissions: string; locale: string };
+export type SessionUser = { id: string; email: string; name: string; phone: string | null; role: string; permissions: string; locale: string; totpEnabled?: boolean };
+
+// ---- Two-factor login: short-lived "password OK, code pending" cookie ----
+const PENDING_2FA = "tr_2fa";
+
+/** After a correct password for a user with 2FA on: remember who is mid-login (5 minutes) instead of creating a session. */
+export async function startPending2fa(userId: string, next: string) {
+  const token = await new SignJWT({ sub: userId, purpose: "2fa", next }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("5m").sign(secret());
+  (await cookies()).set(PENDING_2FA, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 300 });
+}
+
+export async function readPending2fa(): Promise<{ userId: string; next: string } | null> {
+  const token = (await cookies()).get(PENDING_2FA)?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secret());
+    if (payload.purpose !== "2fa" || !payload.sub) return null;
+    return { userId: payload.sub, next: typeof payload.next === "string" ? payload.next : "" };
+  } catch {
+    return null;
+  }
+}
+
+export async function clearPending2fa() {
+  (await cookies()).delete(PENDING_2FA);
+}
 
 export async function getUser(): Promise<SessionUser | null> {
   const token = (await cookies()).get(COOKIE)?.value;
@@ -37,7 +62,7 @@ export async function getUser(): Promise<SessionUser | null> {
     if (!payload.sub) return null;
     const u = await db.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, email: true, name: true, phone: true, role: true, permissions: true, locale: true, disabled: true },
+      select: { id: true, email: true, name: true, phone: true, role: true, permissions: true, locale: true, disabled: true, totpEnabled: true },
     });
     if (!u || u.disabled) return null;
     const { disabled: _d, ...rest } = u;
@@ -58,6 +83,11 @@ export async function requireStaff() {
   const user = await getUser();
   if (!user) redirect("/login?next=/admin");
   if (!isStaff(user)) redirect("/");
+  if (!user.totpEnabled) {
+    // Settings → Security can make 2FA mandatory for staff. Imported lazily to avoid a settings↔auth cycle.
+    const { getSettings } = await import("./settings");
+    if ((await getSettings()).security?.requireStaff2fa) redirect("/account/security?required=staff");
+  }
   return user;
 }
 

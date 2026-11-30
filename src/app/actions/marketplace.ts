@@ -53,6 +53,8 @@ export async function applyAsSeller(_: FormState, fd: FormData): Promise<FormSta
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   if (fd.get("terms") !== "on") return { error: ar ? "يجب الموافقة على شروط البائع" : "Please accept the seller terms" };
   const d = parsed.data;
+  const vatRegistered = fd.get("vatRegistered") === "yes", resident = fd.get("resident") !== "no";
+  if (vatRegistered && !d.trn) return { error: ar ? "أدخل رقم التسجيل الضريبي (15 رقمًا) لأنك مسجل في ضريبة القيمة المضافة" : "Enter your 15-digit TRN — you said you're registered for VAT" };
   const expiry = new Date(d.tradeLicenseExpiry);
   if (Number.isNaN(+expiry) || expiry < new Date()) return { error: ar ? "الرخصة التجارية منتهية" : "Your trade licence has expired" };
   const { slug, available } = await checkShopSlug(d.slug);
@@ -67,7 +69,7 @@ export async function applyAsSeller(_: FormState, fd: FormData): Promise<FormSta
   const seller = await db.seller.create({
     data: {
       userId: user.id, shopName: d.shopName, slug, status, email: d.email, phone: d.phone, emirate: d.emirate, address: d.address,
-      trn: d.trn || null, tradeLicenseNo: d.tradeLicenseNo, tradeLicenseExpiry: expiry, about: d.about ?? "",
+      trn: d.trn || null, vatRegistered: vatRegistered || !!d.trn, resident, tradeLicenseNo: d.tradeLicenseNo, tradeLicenseExpiry: expiry, about: d.about ?? "",
       bankName: d.bankName || null, accountName: d.accountName || null, iban: d.iban ? d.iban.toUpperCase() : null,
       approvedAt: status === "APPROVED" ? new Date() : null,
     },

@@ -87,6 +87,9 @@ export async function creditSellerEarnings(sellerOrderId: string) {
     // the seller's own delivery fee is part of what we owe them (the ledger accrues it too), so it is credited with the earning
     data: { sellerId: so.sellerId, type: "EARNING", amount: Math.round((so.sellerEarning + (so.shippingFee ?? 0)) * 100) / 100, sellerOrderId, availableAt: new Date(Date.now() + s.marketplace.holdDays * 86400_000), note: `Order ${so.order.number}` },
   });
+  // commission invoice now when settings.tax.commissionInvoicing = PER_ORDER (monthly invoices come from the cron)
+  const { onSellerOrderDeliveredSafe } = await import("./taxDocuments");
+  await onSellerOrderDeliveredSafe(so.id, so.orderId);
 }
 
 export async function sellerBalance(sellerId: string) {

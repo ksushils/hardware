@@ -21,7 +21,7 @@ function splitVat(grossMinor: number, ratePct: number) {
  *   Dr GIFT_CARD_LIABILITY  gift-card amount redeemed
  *   Dr DISCOUNTS            store-funded discount
  *   Cr SELLER_PAYABLE[s]    each seller's earning (price×qty − commission) + that seller's shipping fee
- *   Cr PLATFORM_COMMISSION  commission ex-VAT
+ *   Cr PLATFORM_COMMISSION  commission ex-VAT (commission from non-resident sellers is zero-rated: whole amount, no VAT)
  *   Cr SALES_REVENUE        store-owned items + Care+ ex-VAT
  *   Cr SHIPPING_REVENUE     store shipments + COD fee ex-VAT
  *   Cr VAT_PAYABLE          VAT on the three revenue lines above
@@ -35,15 +35,19 @@ export async function postOrderPaid(orderId: string) {
   if (!PAID_STATES.includes(order.paymentStatus)) return null;
   const rate = (await getSettings()).tax.rate;
 
-  let storeSalesGross = 0, commissionGross = 0;
+  let storeSalesGross = 0, commissionGross = 0, commissionZeroRated = 0;
   const earn = new Map<string, number>();
+  // commission charged to a non-resident seller is a zero-rated export of services: no VAT_PAYABLE on it
+  const sellerIds = [...new Set(order.items.map((i) => i.sellerId).filter((x): x is string => !!x))];
+  const nonResident = new Set((await db.seller.findMany({ where: { id: { in: sellerIds }, resident: false }, select: { id: true } })).map((x) => x.id));
   for (const i of order.items) {
     const line = toMinor(i.price * i.quantity);
     const warranty = i.warranty ? toMinor(i.warrantyPrice * i.quantity) : 0;
     storeSalesGross += warranty; // Care+ is always the store's product
     if (i.sellerId) {
       const comm = Math.min(line, Math.max(0, toMinor(i.commissionAmount)));
-      commissionGross += comm;
+      if (nonResident.has(i.sellerId)) commissionZeroRated += comm;
+      else commissionGross += comm;
       earn.set(i.sellerId, (earn.get(i.sellerId) ?? 0) + (line - comm));
     } else storeSalesGross += line;
   }
@@ -59,6 +63,7 @@ export async function postOrderPaid(orderId: string) {
   const credits: JournalLine[] = [];
   for (const [sellerId, amt] of earn) if (amt) credits.push({ account: "SELLER_PAYABLE", sellerId, amount: -amt, memo: "Seller earning + delivery fee" });
   if (comm.net) credits.push({ account: "PLATFORM_COMMISSION", amount: -comm.net });
+  if (commissionZeroRated) credits.push({ account: "PLATFORM_COMMISSION", amount: -commissionZeroRated, memo: "Zero-rated (non-resident seller)" });
   if (sales.net) credits.push({ account: "SALES_REVENUE", amount: -sales.net });
   if (ship.net) credits.push({ account: "SHIPPING_REVENUE", amount: -ship.net });
   const vat = sales.vat + comm.vat + ship.vat;

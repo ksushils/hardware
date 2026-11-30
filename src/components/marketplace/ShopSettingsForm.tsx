@@ -4,7 +4,7 @@ import { updateShopSettings } from "@/app/actions/seller";
 
 type S = { shopName: string; email: string; phone: string; address: string; about: string; aboutAr: string; returnPolicy: string; shippingPolicy: string; bankName: string; accountName: string; iban: string; flatShippingFee: number; freeShippingOver: number | null; vacationMode: boolean; vacationMessage: string; vacationUntil: string; logoUrl: string | null; bannerUrl: string | null; social: Record<string, string> };
 
-export default function ShopSettingsForm({ s }: { s: S }) {
+export default function ShopSettingsForm({ s, bankNote }: { s: S; bankNote?: string }) {
   const { state, pending, formProps } = useFormAction(updateShopSettings);
   const box = "rounded-xl border border-slate-200 bg-white p-4 shadow-sm";
   return (
@@ -43,7 +43,8 @@ export default function ShopSettingsForm({ s }: { s: S }) {
         </div>
       </section>
       <section className={box}>
-        <h2 className="mb-3 text-sm font-semibold">Payout bank account</h2>
+        <h2 className="mb-1 text-sm font-semibold">Payout bank account</h2>
+        <p className="mb-3 text-xs text-slate-500">{bankNote ?? "Changing your IBAN pauses payouts until you confirm it from your email and our team approves it."}</p>
         <div className="grid gap-3 md:grid-cols-3">
           <label><span className="label">Bank</span><input name="bankName" defaultValue={s.bankName} className="in-a" /></label>
           <label><span className="label">Account name</span><input name="accountName" defaultValue={s.accountName} className="in-a" /></label>

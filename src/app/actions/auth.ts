@@ -2,7 +2,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { createSession, destroySession, hashPassword, verifyPassword } from "@/lib/auth";
+import { clearPending2fa, createSession, destroySession, hashPassword, readPending2fa, startPending2fa, verifyPassword } from "@/lib/auth";
+import { consumeRecoveryCode, decryptSecret, verifyTotp } from "@/lib/totp";
 import { getI18n } from "@/lib/i18n";
 import { isStaff } from "@/lib/permissions";
 import { consumeResetToken, sendPasswordReset } from "@/lib/passwordReset";
@@ -47,8 +48,40 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
   const password = String(formData.get("password") || "");
   const user = await db.user.findUnique({ where: { email } });
   if (!user || user.disabled || !(await verifyPassword(password, user.password))) return { error: t.auth.errors.invalid };
+  const dest = isStaff(user) && !formData.get("next") ? "/admin" : safeNext(formData.get("next"));
+  if (user.totpEnabled) {
+    // password is right but a second factor is required — no session yet
+    await startPending2fa(user.id, dest);
+    redirect("/login/verify");
+  }
   await createSession(user.id);
-  redirect(isStaff(user) && !formData.get("next") ? "/admin" : safeNext(formData.get("next")));
+  redirect(dest);
+}
+
+/** Second step of login for accounts with two-factor authentication. Accepts a 6-digit app code or a recovery code. */
+export async function verifyTwoFactor(_: FormState, formData: FormData): Promise<FormState> {
+  const { locale } = await getI18n();
+  const ar = locale === "ar";
+  const pending = await readPending2fa();
+  if (!pending) return { error: ar ? "انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى." : "Your sign-in expired. Please sign in again." };
+  if (!(await limitByIp("2fa", 10, 900, pending.userId))) return { error: tooMany(ar) };
+  const user = await db.user.findUnique({ where: { id: pending.userId } });
+  if (!user || user.disabled || !user.totpEnabled || !user.totpSecret) return { error: ar ? "تعذر التحقق." : "Verification failed." };
+  const code = String(formData.get("code") || "").trim();
+  const secret = decryptSecret(user.totpSecret);
+  let ok = !!secret && verifyTotp(secret, code);
+  if (!ok) {
+    const left = consumeRecoveryCode(user.totpRecovery, code);
+    if (left !== null) {
+      // single-use: the matched recovery code is removed
+      await db.user.update({ where: { id: user.id }, data: { totpRecovery: left } });
+      ok = true;
+    }
+  }
+  if (!ok) return { error: ar ? "الرمز غير صحيح." : "That code isn't right. Check your authenticator app and try again." };
+  await clearPending2fa();
+  await createSession(user.id);
+  redirect(safeNext(pending.next));
 }
 
 export async function logout() {
@@ -76,6 +109,12 @@ export async function resetPassword(_: FormState, formData: FormData): Promise<F
     db.user.update({ where: { id: row.userId }, data: { password: await hashPassword(password) } }),
     db.passwordReset.update({ where: { id: row.id }, data: { usedAt: new Date() } }),
   ]);
+  const u = await db.user.findUnique({ where: { id: row.userId }, select: { totpEnabled: true } });
+  if (u?.totpEnabled) {
+    // a password reset must not bypass two-factor authentication
+    await startPending2fa(row.userId, "/account");
+    redirect("/login/verify");
+  }
   await createSession(row.userId);
   redirect("/account");
 }

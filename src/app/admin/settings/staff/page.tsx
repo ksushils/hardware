@@ -5,6 +5,7 @@ import { Badge, Card, PageHeader } from "@/components/admin/ui";
 import { ConfirmButton } from "@/components/admin/client";
 import { AddStaffForm, EditStaffForm } from "@/components/admin/store/StaffForms";
 import { removeStaff, resendInvite, toggleStaffDisabled } from "@/app/actions/admin/staff";
+import { resetUserTwoFactor } from "@/app/actions/admin/security";
 
 export const metadata = { title: "Staff & permissions" };
 
@@ -28,6 +29,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                   <p className="mt-1 flex flex-wrap gap-1">
                     {u.role === "ADMIN" ? <Badge tone="purple">Admin: full access</Badge> : u.permissions ? u.permissions.split(",").map((p) => <Badge key={p}>{p}</Badge>) : <Badge tone="yellow">No permissions</Badge>}
                     {u.disabled && <Badge tone="red">Disabled</Badge>}
+                    {u.totpEnabled ? <Badge tone="green">2FA on</Badge> : <Badge tone="gray">2FA off</Badge>}
                   </p>
                 </div>
                 {u.id !== me.id && (u.role !== "ADMIN" || canGrantAdmin) && (
@@ -35,6 +37,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                     <Link href={edit === u.id ? "/admin/settings/staff" : `/admin/settings/staff?edit=${u.id}`} className="btn-a">{edit === u.id ? "Close" : "Edit"}</Link>
                     <form action={resendInvite}><input type="hidden" name="id" value={u.id} /><button className="btn-a">Send reset link</button></form>
                     <form action={toggleStaffDisabled}><input type="hidden" name="id" value={u.id} /><button className="btn-a">{u.disabled ? "Enable" : "Disable"}</button></form>
+                    {u.totpEnabled && <form action={resetUserTwoFactor}><input type="hidden" name="id" value={u.id} /><ConfirmButton message={`Turn off two-factor authentication for ${u.email}? Use this only if they lost their phone and recovery codes.`}>Reset 2FA</ConfirmButton></form>}
                     <form action={removeStaff}><input type="hidden" name="id" value={u.id} /><ConfirmButton message={`Remove admin access for ${u.email}? Their customer account is kept.`}>Remove</ConfirmButton></form>
                   </div>
                 )}

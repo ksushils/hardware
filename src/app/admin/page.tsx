@@ -6,6 +6,8 @@ import { aed } from "@/lib/format";
 import { BarChart, Card, Stat, StatusBadge } from "@/components/admin/ui";
 import RangePicker from "@/components/admin/store/RangePicker";
 import { getAnalytics, parseRange } from "@/components/admin/store/analyticsData";
+import { getSettings } from "@/lib/settings";
+import { licenceDueWhere } from "@/lib/kyc";
 
 export const metadata = { title: "Home" };
 
@@ -35,6 +37,13 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     can("products") ? db.variant.findMany({ where: { trackInventory: true, stock: { lte: 2 }, product: { status: "ACTIVE" } }, include: { product: { select: { id: true, name: true } } }, orderBy: { stock: "asc" }, take: 6 }) : [],
   ]);
   const [toFulfil, unpaid, returns, reviews, low, abandoned, supportCases] = todo;
+  const [licencesDue, draftBatches, bankChanges] = can("sellers")
+    ? await Promise.all([
+        getSettings().then((st) => db.seller.count({ where: { status: "APPROVED", ...licenceDueWhere(st.marketplace.licenceReminderDays) } })),
+        db.payoutBatch.count({ where: { status: { in: ["DRAFT", "APPROVED", "EXPORTED"] } } }),
+        db.seller.count({ where: { pendingBankAt: { not: null } } }),
+      ])
+    : [0, 0, 0];
   const todos = [
     { n: toFulfil, label: "orders to fulfil", href: "/admin/orders?tab=unfulfilled", perm: "orders" },
     { n: unpaid, label: "unpaid card orders", href: "/admin/orders?tab=unpaid", perm: "orders" },
@@ -43,6 +52,9 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     { n: abandoned, label: "abandoned checkouts in the last 24h", href: "/admin/abandoned", perm: "orders" },
     { n: reviews, label: "reviews awaiting moderation", href: "/admin/reviews?status=PENDING", perm: "products" },
     { n: low, label: "variants low on stock", href: "/admin/inventory?filter=low", perm: "products" },
+    { n: draftBatches, label: "payout batches to approve or pay", href: "/admin/sellers/payouts", perm: "sellers" },
+    { n: bankChanges, label: "seller bank changes to review", href: "/admin/sellers", perm: "sellers" },
+    { n: licencesDue, label: "seller trade licences expiring or expired", href: "/admin/sellers?licence=due", perm: "sellers" },
   ].filter((t) => can(t.perm as Permission) && t.n > 0);
   const k = analytics?.kpi;
   const denied = sp.denied && sp.denied in PERMISSIONS ? PERMISSIONS[sp.denied as Permission] : null;

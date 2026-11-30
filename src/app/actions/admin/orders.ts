@@ -1,5 +1,6 @@
 "use server";
 import { postOrderPaidSafe } from "@/lib/ledgerPosting";
+import { issueSalesInvoicesSafe } from "@/lib/taxDocuments";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
@@ -66,6 +67,7 @@ export async function markDelivered(fd: FormData) {
   if (codPaid) {
     await orderEvent(order.id, "paid", `Cash on delivery of AED ${order.total} collected.`, user.id);
     await postOrderPaidSafe(order.id); // double-entry ledger: cash collected on delivery
+    await issueSalesInvoicesSafe(order.id); // VAT invoice(s)
   }
   await logActivity(user, "delivered", "order", `Marked order ${order.number} delivered`, order.id);
   if (fd.get("notify") !== "off") await sendOrderEmail(updated, "delivered");

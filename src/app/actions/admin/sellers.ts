@@ -1,5 +1,6 @@
 "use server";
-import { postAdjustmentSafe, postPayoutSafe } from "@/lib/ledgerPosting";
+import { postAdjustmentSafe } from "@/lib/ledgerPosting";
+import { markPayoutPaid, recalcBatch } from "@/lib/payouts";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -77,10 +78,14 @@ export async function adjustSellerBalance(fd: FormData) {
 export async function updateSellerProfile(fd: FormData) {
   const user = await requirePermission("sellers");
   const id = str(fd, "id");
+  const before = await db.seller.findUnique({ where: { id }, select: { tradeLicenseExpiry: true } });
   await db.seller.update({
     where: { id },
-    data: { shopName: str(fd, "shopName"), email: str(fd, "email"), phone: str(fd, "phone"), trn: str(fd, "trn") || null, tradeLicenseNo: str(fd, "tradeLicenseNo") || null, tradeLicenseExpiry: str(fd, "tradeLicenseExpiry") ? new Date(str(fd, "tradeLicenseExpiry")) : null },
+    data: { shopName: str(fd, "shopName"), email: str(fd, "email"), phone: str(fd, "phone"), tradeLicenseNo: str(fd, "tradeLicenseNo") || null, tradeLicenseExpiry: str(fd, "tradeLicenseExpiry") ? new Date(str(fd, "tradeLicenseExpiry")) : null },
   });
+  const after = await db.seller.findUnique({ where: { id }, select: { tradeLicenseExpiry: true } });
+  // a renewed licence restarts the reminder cycle
+  if (before?.tradeLicenseExpiry?.getTime() !== after?.tradeLicenseExpiry?.getTime()) await db.seller.update({ where: { id }, data: { licenceReminderAt: null } });
   await logActivity(user, "updated", "seller", `Updated seller profile ${id}`, id);
   refresh();
   back(`/admin/sellers/${id}`, { msg: "Profile saved." });
@@ -124,15 +129,12 @@ export async function processPayout(fd: FormData) {
   } else if (action === "paid" && ["REQUESTED", "APPROVED"].includes(payout.status)) {
     const reference = str(fd, "reference");
     if (!reference) back("/admin/sellers/payouts", { error: "Enter the bank transfer reference." });
-    await db.$transaction([
-      db.payout.update({ where: { id }, data: { status: "PAID", reference, paidAt: new Date(), adminNote: str(fd, "note") || null } }),
-      db.sellerTransaction.create({ data: { sellerId: payout.sellerId, type: "PAYOUT", amount: -payout.amount, payoutId: id, note: `Payout ${reference}` } }),
-    ]);
-    await postPayoutSafe(id); // double-entry ledger
-    await sendEmail(payout.seller.email, `Payout of AED ${payout.amount} sent`, `<p>We've transferred <b>AED ${payout.amount}</b> to your bank account (${payout.seller.iban ?? "on file"}).</p><p>Reference: ${reference}</p>`, "seller_payout_paid");
+    // statement entry, ledger journal and email happen exactly once, even on a double click
+    await markPayoutPaid(id, reference, str(fd, "note") || null);
   } else if (action === "reject" && ["REQUESTED", "APPROVED"].includes(payout.status)) {
     const note = str(fd, "note");
-    await db.payout.update({ where: { id }, data: { status: "REJECTED", adminNote: note || null } });
+    await db.payout.update({ where: { id }, data: { status: "REJECTED", adminNote: note || null, batchId: null } });
+    if (payout.batchId) await recalcBatch(payout.batchId);
     await sendEmail(payout.seller.email, "Payout request declined", `<p>Your payout request of AED ${payout.amount} was declined.${note ? ` Reason: ${note}` : ""}</p>`, "seller_payout_rejected");
   } else back("/admin/sellers/payouts", { error: "Invalid action for this payout." });
   await logActivity(user, action, "payout", `Payout ${id} (${payout.seller.shopName}, AED ${payout.amount}) → ${action}`, id);
@@ -146,7 +148,11 @@ export async function payoutFullBalance(fd: FormData) {
   const sellerId = str(fd, "sellerId");
   const bal = await sellerBalance(sellerId);
   if (bal.available <= 0) back("/admin/sellers/payouts", { error: "No available balance." });
-  await db.payout.create({ data: { sellerId, amount: bal.available, status: "APPROVED", adminNote: "Created by admin" } });
+  const seller = await db.seller.findUnique({ where: { id: sellerId } });
+  if (!seller?.iban) back("/admin/sellers/payouts", { error: "This seller has no IBAN on file." });
+  if (seller.payoutHold) back("/admin/sellers/payouts", { error: `Payouts for ${seller.shopName} are on hold.` });
+  if (seller.pendingBankAt) back("/admin/sellers/payouts", { error: `${seller.shopName} has a bank change pending. Approve or reject it first.` });
+  await db.payout.create({ data: { sellerId, amount: bal.available, status: "APPROVED", adminNote: "Created by admin", ibanSnapshot: seller.iban, accountNameSnapshot: seller.accountName, bankNameSnapshot: seller.bankName } });
   await logActivity(user, "created", "payout", `Payout AED ${bal.available} created for seller ${sellerId}`, sellerId);
   refresh();
   back("/admin/sellers/payouts", { msg: "Payout created — mark it paid once transferred." });

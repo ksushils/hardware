@@ -8,6 +8,7 @@ import { orderEvent } from "./activity";
 import { sendOrderEmail } from "./emails";
 import { postOrderPaidSafe } from "./ledgerPosting";
 import { verifyOrderKey } from "./orderAccess";
+import { issueSalesInvoicesSafe } from "./taxDocuments";
 
 const COOKIE = "tr_orders";
 export type OrderWithItems = Order & { items: OrderItem[] };
@@ -100,6 +101,7 @@ export async function markOrderPaid(number: string, ref: string, userId?: string
   });
   await orderEvent(order.id, "paid", `Payment of AED ${order.total} captured (${order.paymentMethod}${ref ? `, ref ${ref}` : ""}).`, userId);
   await postOrderPaidSafe(order.id); // double-entry ledger (never blocks the order flow)
+  await issueSalesInvoicesSafe(order.id); // VAT invoice(s), one per supplier (never blocks the order flow)
   if (order.status === "DRAFT" || ["CARD", "GIFT_CARD"].includes(order.paymentMethod)) await sendOrderEmail(updated, "confirmation");
   return updated;
 }

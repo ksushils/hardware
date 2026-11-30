@@ -8,6 +8,8 @@ import { describeShipments } from "@/lib/shipments";
 import { etaText } from "@/lib/shipmentMath";
 import { cancelOrder, retryPayment } from "@/app/actions/checkout";
 import ReturnForm from "./ReturnForm";
+import { db } from "@/lib/db";
+import { customerDocumentUrl } from "@/lib/docAccess";
 
 const tone: Record<string, string> = {
   PENDING: "bg-amber-100 text-amber-800", PAID: "bg-emerald-100 text-emerald-800", FAILED: "bg-red-100 text-red-700", REFUNDED: "bg-slate-200 text-slate-700", PARTIALLY_REFUNDED: "bg-amber-100 text-amber-800", VOIDED: "bg-slate-200 text-slate-700",
@@ -25,6 +27,7 @@ export default async function OrderView({ order, actions = true, k }: { order: O
   const [{ t, locale }, s] = await Promise.all([getI18n(), getSettings()]);
   const ar = locale === "ar";
   const shipments = await describeShipments(order);
+  const taxDocs = await db.taxDocument.findMany({ where: { orderId: order.id, kind: { in: ["SALES_INVOICE", "CREDIT_NOTE"] } }, orderBy: [{ issuedAt: "asc" }, { number: "asc" }] });
   const SHIP_STATUS: Record<string, [string, string]> = { PENDING: ["Preparing", "قيد التجهيز"], PROCESSING: ["Preparing", "قيد التجهيز"], SHIPPED: ["Shipped", "تم الشحن"], DELIVERED: ["Delivered", "تم التوصيل"], CANCELLED: ["Cancelled", "ملغاة"], REFUNDED: ["Refunded", "مستردة"] };
   const cancelled = order.status === "CANCELLED";
   const step = order.fulfillmentStatus === "DELIVERED" ? 2 : order.fulfillmentStatus === "FULFILLED" ? 1 : 0;
@@ -147,6 +150,27 @@ export default async function OrderView({ order, actions = true, k }: { order: O
           </div>
         </div>
       </div>
+      {taxDocs.length > 0 && (
+        <div className="card p-5 text-sm">
+          <p className="font-semibold">{ar ? "الفواتير والإشعارات الدائنة" : "Invoices & credit notes"}</p>
+          {taxDocs.some((d) => d.supplierType === "SELLER") && <p className="mt-1 text-xs text-slate-500">{ar ? "يصدر كل بائع فاتورته الخاصة بالمنتجات التي باعها." : "Each seller issues their own invoice for the items they sold."}</p>}
+          <ul className="mt-2 divide-y divide-slate-100">
+            {taxDocs.map((d) => {
+              const credit = d.kind === "CREDIT_NOTE";
+              let who = "";
+              try { who = JSON.parse(d.supplier).tradingName || JSON.parse(d.supplier).name; } catch { /* ignore */ }
+              return (
+                <li key={d.id} className="flex items-center justify-between gap-3 py-2">
+                  <a href={customerDocumentUrl(d.id, order.number)} target="_blank" rel="noopener" className="font-medium text-brand-700 hover:underline">
+                    {credit ? (ar ? "إشعار دائن" : "Credit note") : (ar ? "فاتورة" : "Invoice")} {d.number}
+                  </a>
+                  <span className="text-xs text-slate-500">{who} · <span dir="ltr">{aed(d.total / 100, locale)}</span></span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       {actions && canReturn && <ReturnForm number={order.number} k={k} items={order.items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity }))} />}
     </div>
   );

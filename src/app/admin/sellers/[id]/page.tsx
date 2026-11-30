@@ -7,6 +7,8 @@ import { SubmitButton } from "@/components/admin/client";
 import Flash from "@/components/marketplace/Flash";
 import { resolveCommission, sellerBalance } from "@/lib/marketplace";
 import { adjustSellerBalance, setSellerCommission, setSellerStatus, updateSellerProfile, reviewProducts } from "@/app/actions/admin/sellers";
+import SellerPayoutControls from "@/components/admin/SellerPayoutControls";
+import { adminUpdateSellerVat, markTrnVerified } from "@/app/actions/admin/sellerVat";
 
 export const metadata = { title: "Seller" };
 
@@ -122,15 +124,30 @@ export default async function SellerDetail({ params, searchParams }: { params: P
               )}
             </div>
           </Card>
+          <SellerPayoutControls sellerId={seller.id} />
           <Card title="Documents & business">
             <dl className="space-y-1.5 text-sm">
               <div><dt className="text-xs text-slate-500">Trade licence</dt><dd>{seller.tradeLicenseNo ?? "—"} {seller.tradeLicenseExpiry && <span className={licenceExpired ? "font-semibold text-red-600" : "text-slate-500"}>(exp. {seller.tradeLicenseExpiry.toLocaleDateString("en-AE")}{licenceExpired ? " — EXPIRED" : ""})</span>}</dd></div>
               {seller.tradeLicenseUrl && <div><a href={seller.tradeLicenseUrl} target="_blank" className="text-sky-700 underline">View licence document ↗</a></div>}
-              <div><dt className="text-xs text-slate-500">TRN</dt><dd>{seller.trn ?? "—"}</dd></div>
+              <div><dt className="text-xs text-slate-500">TRN</dt><dd>{seller.trn ?? "—"} {seller.trn && (seller.trnVerifiedAt ? <span className="text-xs text-emerald-700">verified {seller.trnVerifiedAt.toLocaleDateString("en-AE")}</span> : <span className="text-xs text-amber-700">not verified</span>)}</dd></div>
               <div><dt className="text-xs text-slate-500">Contact</dt><dd>{seller.email} · {seller.phone}</dd></div>
               <div><dt className="text-xs text-slate-500">Address</dt><dd>{seller.address}, {seller.emirate}</dd></div>
               <div><dt className="text-xs text-slate-500">Bank</dt><dd>{seller.bankName ?? "—"} · {seller.accountName ?? ""}<br /><span className="font-mono text-xs">{seller.iban ?? "No IBAN"}</span></dd></div>
             </dl>
+          </Card>
+          <Card title="VAT profile">
+            <form action={adminUpdateSellerVat} className="space-y-2">{hid}
+              <Field label="VAT registration"><select name="vatRegistered" defaultValue={seller.vatRegistered ? "yes" : "no"} className="in-a"><option value="no">Not registered</option><option value="yes">Registered</option></select></Field>
+              <Field label="TRN (15 digits)"><input name="trn" defaultValue={seller.trn ?? ""} inputMode="numeric" maxLength={15} className="in-a" /></Field>
+              <Field label="Residence"><select name="resident" defaultValue={seller.resident ? "yes" : "no"} className="in-a"><option value="yes">UAE resident (commission at 5%)</option><option value="no">Non-resident (commission zero-rated)</option></select></Field>
+              <SubmitButton className="btn-a w-full">Save VAT profile</SubmitButton>
+            </form>
+            {seller.trn && !seller.trnVerifiedAt && (
+              <form action={markTrnVerified} className="mt-2">{hid}
+                <p className="mb-1 text-xs text-slate-500">Check the TRN on the FTA&apos;s TRN verification service before marking it verified.</p>
+                <SubmitButton className="btn-a-primary w-full">Mark TRN verified</SubmitButton>
+              </form>
+            )}
           </Card>
           <Card title="Commission override">
             <p className="mb-2 text-xs text-slate-500">Currently: {effective.type === "FIXED" ? `AED ${effective.fixed}/unit` : effective.type === "FIXED_PERCENT" ? `AED ${effective.fixed} + ${effective.percent}%` : `${effective.percent}%`} {seller.commissionType ? "(seller override)" : "(from rules / default; category & product rules can still apply per item)"}</p>
@@ -145,7 +162,6 @@ export default async function SellerDetail({ params, searchParams }: { params: P
               <Field label="Shop name"><input name="shopName" defaultValue={seller.shopName} className="in-a" /></Field>
               <Field label="Email"><input name="email" defaultValue={seller.email} className="in-a" /></Field>
               <Field label="Phone"><input name="phone" defaultValue={seller.phone} className="in-a" /></Field>
-              <Field label="TRN"><input name="trn" defaultValue={seller.trn ?? ""} className="in-a" /></Field>
               <Field label="Trade licence no."><input name="tradeLicenseNo" defaultValue={seller.tradeLicenseNo ?? ""} className="in-a" /></Field>
               <Field label="Licence expiry"><input name="tradeLicenseExpiry" type="date" defaultValue={seller.tradeLicenseExpiry?.toISOString().slice(0, 10)} className="in-a" /></Field>
               <SubmitButton className="btn-a w-full">Save profile</SubmitButton>

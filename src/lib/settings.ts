@@ -127,9 +127,9 @@ export const DEFAULT_SETTINGS = {
     autoApproveSellers: false,
     autoApproveProducts: false,
     minPayout: 100,
-    holdDays: 14,
+    holdDays: 14, // earnings become withdrawable this many days after delivery (covers the return window)
     licenceReminderDays: 30, // email sellers (and staff) this many days before their trade licence expires
-    suspendOnLicenceExpiry: false, // automatically pause a seller's sales when the licence has expired // earnings become withdrawable this many days after delivery (covers the return window)
+    suspendOnLicenceExpiry: false, // automatically pause a seller's sales when the licence has expired
     sellerTerms: "Sellers must hold a valid UAE trade licence, ship within 2 business days and honour the marketplace's return policy.",
     sellerTermsAr: "يجب أن يمتلك البائع رخصة تجارية سارية في الإمارات، وأن يشحن خلال يومي عمل، وأن يلتزم بسياسة الإرجاع الخاصة بالسوق.",
   },

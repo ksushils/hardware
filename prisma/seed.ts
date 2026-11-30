@@ -91,7 +91,7 @@ async function main() {
   // Wipe (the ledger is append-only via DB triggers, so drop them for the wipe and re-apply after)
   const { dropLedgerTriggers, applyLedgerTriggers } = await import("../scripts/apply-ledger-triggers");
   await dropLedgerTriggers(db);
-  const tables = ["ledgerLine", "ledgerTransaction", "caseMessage", "supportCase", "privateFile", "tradeIn", "sellerTransaction", "payout", "sellerReview", "sellerMessage", "productQuestion", "commissionRule", "orderEvent", "refund", "returnRequest", "orderItem", "sellerOrder", "order", "review", "wishlistItem", "stockAlert", "inventoryAdjustment", "collectionProduct", "collection",
+  const tables = ["ledgerLine", "ledgerTransaction", "taxDocument", "documentSequence", "caseMessage", "supportCase", "privateFile", "tradeIn", "sellerTransaction", "payout", "payoutBatch", "sellerReview", "sellerMessage", "productQuestion", "commissionRule", "orderEvent", "refund", "returnRequest", "orderItem", "sellerOrder", "order", "review", "wishlistItem", "stockAlert", "inventoryAdjustment", "collectionProduct", "collection",
     "variant", "productOption", "productImage", "product", "seller", "category", "discount", "giftCard", "checkout", "page", "article", "shippingRate", "activityLog", "emailLog", "subscriber", "redirect", "setting"] as const;
   for (const t of tables) await (db[t] as unknown as { deleteMany: () => Promise<unknown> }).deleteMany();
 

@@ -448,7 +448,7 @@ export async function decideCase(
     const amount = d.decision === "REFUND" && !(d.amount && d.amount > 0) ? cap : Math.round((d.amount ?? 0) * 100) / 100;
     if (!(amount > 0)) return "Enter the amount to refund.";
     if (amount > cap + 0.001) return `The most that can be refunded for this item is AED ${cap}.`;
-    const err = await performRefund(c.order.id, amount, `Case ${c.number}${note ? `: ${note}` : ""}`, [], staff, false);
+    const err = await performRefund(c.order.id, amount, `Case ${c.number}${note ? `: ${note}` : ""}`, [], staff, false, { sellerId: c.sellerId ?? undefined, orderItemId: c.orderItemId ?? undefined });
     if (err) return err;
     // charge the refund back to the seller who sold this item (only their share), if their earnings were already credited
     await applySellerRefund(c.order.id, amount, c.sellerId ?? undefined);

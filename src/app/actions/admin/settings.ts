@@ -111,7 +111,14 @@ export async function saveTaxes(_: FS, fd: FormData): Promise<FS> {
   const user = await requirePermission("settings");
   const rate = n(fd, "rate", 5);
   if (rate < 0 || rate > 50) return { error: "Enter a valid VAT rate." };
-  await updateSettings({ tax: { rate, included: true, label: s(fd, "label") || "VAT" } });
+  const model = s(fd, "model") === "PRINCIPAL" ? "PRINCIPAL" : "DISCLOSED_AGENT";
+  const commissionInvoicing = s(fd, "commissionInvoicing") === "PER_ORDER" ? "PER_ORDER" : "MONTHLY";
+  const prefix = (k: string, d: string) => (s(fd, k) || d).toUpperCase();
+  const invoicePrefix = prefix("invoicePrefix", "INV"), creditNotePrefix = prefix("creditNotePrefix", "CN"), commissionPrefix = prefix("commissionPrefix", "COM");
+  const all = [invoicePrefix, creditNotePrefix, commissionPrefix, `${commissionPrefix}-CN`];
+  if (all.some((p) => !/^[A-Z0-9][A-Z0-9-]{0,9}$/.test(p.replace(/-CN$/, "")))) return { error: "Prefixes may use letters, digits and dashes (up to 10 characters)." };
+  if (new Set(all).size !== all.length) return { error: "Each document prefix must be different, so document numbers never clash." };
+  await updateSettings({ tax: { rate, included: true, label: s(fd, "label") || "VAT", model, commissionInvoicing, invoicePrefix, creditNotePrefix, commissionPrefix } });
   return done(user, "tax");
 }
 

@@ -44,7 +44,7 @@ const statusTone: Record<string, Tone> = {
   UNFULFILLED: "yellow", FULFILLED: "blue", DELIVERED: "green", RETURNED: "gray",
   OPEN: "blue", DRAFT: "gray", CANCELLED: "red", ARCHIVED: "gray",
   ACTIVE: "green", REQUESTED: "yellow", APPROVED: "blue", REJECTED: "red", RECEIVED: "purple",
-  PUBLISHED: "green", HIDDEN: "gray", PROCESSING: "blue", SHIPPED: "purple", SUSPENDED: "red", NEW: "yellow", QUOTED: "blue", COLLECTED: "purple",
+  PUBLISHED: "green", HIDDEN: "gray", EXPORTED: "purple", PROCESSING: "blue", SHIPPED: "purple", SUSPENDED: "red", NEW: "yellow", QUOTED: "blue", COLLECTED: "purple",
 };
 export function StatusBadge({ status }: { status: string }) {
   return <Badge tone={statusTone[status] ?? "gray"}>{status.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}</Badge>;

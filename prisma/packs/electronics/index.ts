@@ -138,14 +138,14 @@ const pack: StarterPack = {
       about: "Dubai's graphics card specialists since 2016. Every card is benchmarked and re-pasted before shipping.",
       aboutAr: "متخصصون في كروت الشاشة في دبي منذ 2016. كل كرت يتم اختباره وتجديد معجونه الحراري قبل الشحن.",
       returnPolicy: "14-day returns on all items. Warranty: 6 months on renewed cards.", shippingPolicy: "Ships from Bur Dubai within 1 business day via Aramex.",
-      bankName: "Emirates NBD", accountName: "GPU Souq Trading LLC", iban: "AE070331234567890123456", ratingAvg: 4.8, ratingCount: 2,
+      bankName: "Emirates NBD", accountName: "GPU Souq Trading LLC", iban: "AE070331234567890123456", bankVerifiedAt: new Date(), ratingAvg: 4.8, ratingCount: 2,
     } });
     await db.seller.create({ data: {
       userId: u2.id, shopName: "Sharjah PC Hub", slug: "sharjah-pc-hub", status: "APPROVED", approvedAt: new Date(), email: "hello@sharjahpchub.ae", phone: "0562223344", emirate: "Sharjah",
       address: "Industrial Area 4, Sharjah", tradeLicenseNo: "SHJ-55120", tradeLicenseExpiry: licence,
       about: "Business laptops and office monitors, refurbished in-house with a 6-month warranty.", aboutAr: "لابتوبات أعمال وشاشات مكتبية مُجددة داخليًا مع ضمان 6 أشهر.",
       returnPolicy: "14-day returns. 6-month warranty.", shippingPolicy: "Dispatch within 2 business days. Free pickup in Sharjah.",
-      bankName: "ADCB", accountName: "Sharjah PC Hub", iban: "AE460030000123456789012",
+      bankName: "ADCB", accountName: "Sharjah PC Hub", iban: "AE460030000123456789012", bankVerifiedAt: new Date(),
     } });
     const s2 = await db.seller.findUniqueOrThrow({ where: { slug: "sharjah-pc-hub" } });
     await db.seller.create({ data: {

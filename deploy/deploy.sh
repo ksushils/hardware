@@ -117,6 +117,7 @@ echo "==> Data migrations"
 npx tsx scripts/backfill.ts
 npx tsx scripts/migrate-private-docs.ts
 npx tsx scripts/ledger-backfill.ts || echo "Ledger backfill reported a problem: check Admin → Finance → Reconciliation."
+npx tsx scripts/backfill-bank-verified.ts
 
 if [ "$FIRST_RUN" = 1 ] || [ "${SEED:-0}" = 1 ]; then
   say "Seeding starter pack: $SEED_PACK"
@@ -135,7 +136,10 @@ pm2 startup systemd -u "$USER" --hp "$HOME" >/dev/null 2>&1 || true
 
 # 6b. Scheduled jobs (release unpaid card orders, escalate overdue support cases) every 10 minutes, tagged per site
 CRON_LINE="*/10 * * * * . $DATA_DIR/.env; curl -fsS -H \"Authorization: Bearer \$CRON_SECRET\" http://127.0.0.1:$PORT/api/cron/orders >/dev/null 2>&1; curl -fsS -H \"Authorization: Bearer \$CRON_SECRET\" http://127.0.0.1:$PORT/api/cron/cases >/dev/null 2>&1 # $SITE"
-( crontab -l 2>/dev/null | grep -v "# $SITE\$"; echo "$CRON_LINE" ) | crontab -
+# Daily at 09:10 UAE (05:10 UTC; adjust if the server clock isn't UTC): seller licence reminders + scheduled payout batch,
+# and last month's commission invoices (idempotent: only issues what is missing)
+CRON_DAILY="10 5 * * * . $DATA_DIR/.env; curl -fsS -H \"Authorization: Bearer \$CRON_SECRET\" http://127.0.0.1:$PORT/api/cron/sellers >/dev/null 2>&1; curl -fsS -H \"Authorization: Bearer \$CRON_SECRET\" http://127.0.0.1:$PORT/api/cron/invoices >/dev/null 2>&1 # $SITE"
+( crontab -l 2>/dev/null | grep -v "# $SITE\$"; echo "$CRON_LINE"; echo "$CRON_DAILY" ) | crontab -
 
 # 7. nginx site (only if nginx exists and this site isn't configured yet)
 if [ -n "$DOMAIN" ] && command -v nginx >/dev/null && [ ! -f "/etc/nginx/sites-available/$SITE" ]; then

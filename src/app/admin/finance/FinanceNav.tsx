@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const TABS = [["Overview", "/admin/finance"], ["Ledger", "/admin/finance/ledger"], ["Reconciliation", "/admin/finance/reconciliation"], ["Provider fees", "/admin/finance/fees"]] as const;
+const TABS = [["Overview", "/admin/finance"], ["Ledger", "/admin/finance/ledger"], ["Reconciliation", "/admin/finance/reconciliation"], ["Provider fees", "/admin/finance/fees"], ["Documents", "/admin/finance/documents"], ["VAT", "/admin/finance/vat"]] as const;
 
 export default function FinanceNav() {
   const path = usePathname();

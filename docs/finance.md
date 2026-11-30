@@ -30,8 +30,8 @@ The marketplace keeps an **append-only, double-entry ledger** in integer minor u
 | `DISCOUNTS` | Store-funded discounts (contra-revenue) | Dr |
 | `SALES_REVENUE` | Store-owned items and Care+ warranty, **ex-VAT** | Cr |
 | `SHIPPING_REVENUE` | Store-fulfilled delivery fees and the COD fee, **ex-VAT** | Cr |
-| `PLATFORM_COMMISSION` | Marketplace commission earned, **ex-VAT** | Cr |
-| `VAT_PAYABLE` | VAT collected on the three revenue accounts above | Cr |
+| `PLATFORM_COMMISSION` | Marketplace commission earned, **ex-VAT** (commission from non-resident sellers is zero-rated, so the whole amount) | Cr |
+| `VAT_PAYABLE` | VAT collected on the three revenue accounts above (none on zero-rated commission) | Cr |
 | `SELLER_PAYABLE` (per seller) | What the platform owes a seller | Cr |
 | `PAYOUTS_CLEARING` | Money sent to sellers' banks | Cr |
 | `PROVIDER_FEES` | Payment-provider fees | Dr |
@@ -48,11 +48,13 @@ Dr CASH_CLEARING         Order.total                 (cash actually received)
 Dr GIFT_CARD_LIABILITY   Order.giftCardAmount
 Dr DISCOUNTS             Order.discount              (all discounts are treated as store-funded)
   Cr SELLER_PAYABLE[s]   Σ(price×qty − commission) for seller s's items  +  seller s's delivery fee
-  Cr PLATFORM_COMMISSION Σ commission, ex-VAT
+  Cr PLATFORM_COMMISSION Σ commission, ex-VAT        (resident sellers)
+  Cr PLATFORM_COMMISSION Σ commission, whole amount  (non-resident sellers: zero-rated, memo "Zero-rated")
   Cr SALES_REVENUE       store-owned items + Care+ warranty, ex-VAT
   Cr SHIPPING_REVENUE    (Order.shipping − seller delivery fees) + COD fee, ex-VAT
-  Cr VAT_PAYABLE         VAT on the commission, sales and shipping-revenue lines
+  Cr VAT_PAYABLE         VAT on the resident commission, sales and shipping-revenue lines
 ```
+Commission charged to a seller with `resident = false` is treated as a zero-rated export of services, so it carries no `VAT_PAYABLE`. Tax documents (invoices, credit notes, commission invoices) are covered in [vat-and-invoicing.md](vat-and-invoicing.md).
 Total debits = `subtotal + shipping + codFee` (the full gross), which is also the total of the credits.
 
 ### `REFUND` (ref: refund id)
